@@ -81,6 +81,20 @@ export default factories.createCoreController('api::list.list', ({ strapi }) => 
     };
   },
 
+  async getStats(ctx) {
+    const [listCount, placeCount, userCountResult] = await Promise.all([
+      strapi.documents('api::list.list').count({ filters: { isPublic: { $eq: true } } }),
+      strapi.documents('api::list-item.list-item').count({}),
+      strapi.db.query('plugin::users-permissions.user').count({}),
+    ]);
+
+    ctx.body = {
+      publicListCount: listCount,
+      placeCount,
+      userCount: userCountResult,
+    };
+  },
+
   async getPublicList(ctx) {
     const { username, listId } = ctx.params;
 
