@@ -15,6 +15,7 @@ import { buildPlaceUrl } from '../../../lib/place';
 import { safeJsonLd } from '../../../lib/json-ld';
 import { getGraphQLErrorCode } from '../../../lib/graphql-error';
 import { API_URL, SITE_URL } from '../../../lib/site';
+import type { PublicList as PublicExploreList } from '../../../lib/public-list';
 import BookingLinks from '../../../components/booking-links/booking-links';
 import styles from '../[username].module.css';
 import type { MapItem } from '../../../components/map/list-map';
@@ -54,14 +55,6 @@ type RelatedList = {
   documentId: string;
   name: string;
   username: string;
-  itemCount: number;
-  categories: string[];
-};
-
-type PublicExploreList = {
-  documentId: string;
-  name: string;
-  username: string | null;
   itemCount: number;
   categories: string[];
 };
