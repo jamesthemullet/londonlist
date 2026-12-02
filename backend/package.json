@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.0.0",
-    "@strapi/typescript-utils": "5.63.0",
+    "@strapi/typescript-utils": "5.64.0",
     "@types/jest": "^30.0.0",
     "jest": "^30.3.0",
     "knip": "^6.16.1",
@@ -25,9 +25,9 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
-    "@strapi/plugin-graphql": "5.63.0",
-    "@strapi/plugin-users-permissions": "5.63.0",
-    "@strapi/strapi": "5.63.0",
+    "@strapi/plugin-graphql": "5.64.0",
+    "@strapi/plugin-users-permissions": "5.64.0",
+    "@strapi/strapi": "5.64.0",
     "better-sqlite3": "^13.0.0",
     "pg": "^8.11.2",
     "pg-connection-string": "^2.6.2",
@@ -40,7 +40,8 @@
   "resolutions": {
     "@graphql-tools/utils": ">=12.0.1",
     "**/@strapi/*/zod": "^4.6.6",
-    "**/koa-body/zod": "^4.6.6"
+    "**/koa-body/zod": "^4.6.6",
+    "**/koa-session/zod": "^4.6.6"
   },
   "author": {
     "name": "A Strapi developer"
@@ -49,7 +50,7 @@
     "uuid": "5fc86eda-9832-4cdc-9418-d20eb44bd4f5"
   },
   "engines": {
-    "node": ">=18.0.0 <25",
+    "node": ">=22.19.0 <27",
     "npm": ">=6.0.0"
   },
   "license": "MIT"
