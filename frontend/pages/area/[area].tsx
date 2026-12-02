@@ -43,6 +43,19 @@ export function groupByCategory(places: Place[]): Record<string, Place[]> {
 	return grouped;
 }
 
+export function buildAreaBreadcrumbJsonLd(areaLabel: string, areaSlug: string, siteUrl: string): object {
+	return {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [
+			{ "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+			{ "@type": "ListItem", position: 2, name: "Explore", item: `${siteUrl}/explore` },
+			{ "@type": "ListItem", position: 3, name: "Browse by area", item: `${siteUrl}/area` },
+			{ "@type": "ListItem", position: 4, name: areaLabel, item: `${siteUrl}/area/${areaSlug}` },
+		],
+	};
+}
+
 export function buildAreaPageJsonLd(
 	areaLabel: string,
 	description: string,
@@ -101,6 +114,7 @@ export default function AreaPage({
 		areaSlug,
 		SITE_URL,
 	);
+	const breadcrumbJsonLd = buildAreaBreadcrumbJsonLd(areaLabel, areaSlug, SITE_URL);
 
 	return (
 		<>
@@ -123,6 +137,8 @@ export default function AreaPage({
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
 					<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
 				)}
+				{/* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS */}
+				<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
 			</Head>
 			<div className={styles.main}>
 				<nav aria-label="Breadcrumb" className={styles.breadcrumb}>

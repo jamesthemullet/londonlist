@@ -34,6 +34,18 @@ const RELATED_PLACES_QUERY = `
   }
 `;
 
+export function buildBreadcrumbJsonLd(placeName: string, siteUrl: string): object {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+      { '@type': 'ListItem', position: 2, name: 'Explore', item: `${siteUrl}/explore` },
+      { '@type': 'ListItem', position: 3, name: placeName },
+    ],
+  };
+}
+
 export function buildPlaceJsonLd(place: PublicPlace, siteUrl: string): object {
   const jsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -71,6 +83,7 @@ export default function PlaceDetailPage({ place, relatedPlaces }: Props) {
     : `${place.name} is a place in London. Add it to your bucket list on London List.`;
   const canonicalUrl = `${SITE_URL}/place/${place.osm_id}`;
   const jsonLd = buildPlaceJsonLd(place, SITE_URL);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(place.name, SITE_URL);
 
   return (
     <>
@@ -92,6 +105,11 @@ export default function PlaceDetailPage({ place, relatedPlaces }: Props) {
           type="application/ld+json"
           // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
           dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
+        />
+        <script
+          type="application/ld+json"
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
         />
       </Head>
       <div className={styles.main}>
