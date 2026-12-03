@@ -109,6 +109,14 @@ describe('PublicListPage — private state', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent("alice's List");
   });
+
+  it('renders a noindex meta tag so private lists are not indexed', () => {
+    render(
+      <PublicListPage pageState="private" listData={null} username="alice" listId="list-abc" />,
+    );
+
+    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+  });
 });
 
 describe('PublicListPage — found state with items', () => {
