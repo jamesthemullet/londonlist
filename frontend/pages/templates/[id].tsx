@@ -1,5 +1,3 @@
-import { gql } from '@apollo/client';
-import { useMutation } from '@apollo/client/react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -8,32 +6,12 @@ import BookingLinks from '../../components/booking-links/booking-links';
 import UpgradeModal from '../../components/upgrade-modal/upgrade-modal';
 import { TEMPLATES } from '../../lib/templates';
 import type { Template } from '../../lib/templates';
-import { getGraphQLErrorCode } from '../../lib/graphql-error';
 import { buildOgImageUrl } from '../../lib/og-image';
 import { safeJsonLd } from '../../lib/json-ld';
 import { SITE_URL } from '../../lib/site';
 import { useAppContext } from '../../context/AppContext';
-import { useAuthHeader } from '../../hooks/use-auth-header';
+import { useCopyList } from '../../hooks/use-copy-list';
 import styles from './[id].module.css';
-
-const CREATE_MY_LIST = gql`
-  mutation TemplateDetailCreateMyList($name: String!) {
-    createMyList(name: $name) {
-      documentId
-      name
-    }
-  }
-`;
-
-const CREATE_LIST_ITEM = gql`
-  mutation TemplateDetailCreateListItem($osm_id: String!, $name: String!, $category: String, $list: ID) {
-    createListItem(
-      data: { osm_id: $osm_id, name: $name, category: $category, completed: false, list: $list }
-    ) {
-      documentId
-    }
-  }
-`;
 
 type Props = {
   template: Template;
@@ -63,49 +41,7 @@ type CopyButtonProps = {
 
 export function CopyButton({ template, onLimitReached }: CopyButtonProps) {
   const { user } = useAppContext();
-  const authHeader = useAuthHeader();
-  const [copyState, setCopyState] = useState<'idle' | 'copying' | 'done' | 'error'>('idle');
-  const [createMyList] = useMutation<{ createMyList: { documentId: string } }>(CREATE_MY_LIST);
-  const [createListItem] = useMutation(CREATE_LIST_ITEM);
-
-  async function handleCopy() {
-    setCopyState('copying');
-    try {
-      const listResult = await createMyList({
-        variables: { name: template.name },
-        context: { headers: authHeader },
-      });
-      const errCode = getGraphQLErrorCode(listResult);
-      if (errCode === 'FREE_LIST_LIMIT_REACHED') {
-        setCopyState('idle');
-        onLimitReached();
-        return;
-      }
-      const newListId = listResult.data?.createMyList?.documentId;
-      if (!newListId) {
-        setCopyState('error');
-        return;
-      }
-      for (const item of template.items) {
-        const itemResult = await createListItem({
-          variables: {
-            osm_id: item.osm_id,
-            name: item.name,
-            category: item.category,
-            list: newListId,
-          },
-          context: { headers: authHeader },
-        });
-        if (itemResult.error) {
-          setCopyState('error');
-          return;
-        }
-      }
-      setCopyState('done');
-    } catch {
-      setCopyState('error');
-    }
-  }
+  const { copyState, handleCopy } = useCopyList(template.name, template.items, { onLimitReached });
 
   if (!user) {
     return (

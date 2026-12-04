@@ -1,5 +1,6 @@
 import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
 import { ApolloProvider } from '@apollo/client/react';
+import type { AppProps } from 'next/app';
 import { Archivo, IBM_Plex_Mono } from 'next/font/google';
 import { AppProvider } from '../context/AppContext';
 
@@ -28,7 +29,7 @@ export const client = new ApolloClient({
   },
 });
 
-export default function App({ Component, pageProps }) {
+export default function App({ Component, pageProps }: AppProps) {
   return (
     <ApolloProvider client={client}>
       <AppProvider>

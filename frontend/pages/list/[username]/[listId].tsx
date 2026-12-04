@@ -1,19 +1,16 @@
-import { gql } from '@apollo/client';
-import { useMutation } from '@apollo/client/react';
 import Head from 'next/head';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useState, useEffect } from 'react';
 import type { GetServerSideProps } from 'next';
 import { useAppContext } from '../../../context/AppContext';
-import { useAuthHeader } from '../../../hooks/use-auth-header';
+import { useCopyList } from '../../../hooks/use-copy-list';
 import { usePlanLimits } from '../../../hooks/use-plan-limits';
 import ShareButtons from '../../../components/share-buttons/share-buttons';
 import OpenInMapsButton from '../../../components/open-in-maps-button/open-in-maps-button';
 import { buildOgImageUrl } from '../../../lib/og-image';
 import { buildPlaceUrl } from '../../../lib/place';
 import { safeJsonLd } from '../../../lib/json-ld';
-import { getGraphQLErrorCode } from '../../../lib/graphql-error';
 import { API_URL, SITE_URL } from '../../../lib/site';
 import type { PublicList as PublicExploreList } from '../../../lib/public-list';
 import BookingLinks from '../../../components/booking-links/booking-links';
@@ -103,74 +100,14 @@ export function selectRelatedLists(
     }));
 }
 
-const CREATE_MY_LIST = gql`
-  mutation CopyListCreateMyList($name: String!) {
-    createMyList(name: $name) {
-      documentId
-      name
-    }
-  }
-`;
-
-const COPY_LIST_ITEM = gql`
-  mutation CopyListCreateListItem($osm_id: String!, $name: String!, $category: String, $list: ID) {
-    createListItem(
-      data: { osm_id: $osm_id, name: $name, category: $category, completed: false, list: $list }
-    ) {
-      documentId
-    }
-  }
-`;
-
 type CopyListButtonProps = {
   items: ListItem[];
   listName: string;
 };
 
 export function CopyListButton({ items, listName }: CopyListButtonProps) {
-  const authHeader = useAuthHeader();
   const { freeListLimit } = usePlanLimits();
-  const [copyState, setCopyState] = useState<'idle' | 'copying' | 'done' | 'error' | 'limit_reached'>('idle');
-  const [createMyList] = useMutation<{ createMyList: { documentId: string } }>(CREATE_MY_LIST);
-  const [createListItem] = useMutation(COPY_LIST_ITEM);
-
-  async function handleCopy() {
-    setCopyState('copying');
-    try {
-      const listResult = await createMyList({
-        variables: { name: listName },
-        context: { headers: authHeader },
-      });
-      const errCode = getGraphQLErrorCode(listResult);
-      if (errCode === 'FREE_LIST_LIMIT_REACHED') {
-        setCopyState('limit_reached');
-        return;
-      }
-      const newListId = listResult.data?.createMyList?.documentId;
-      if (!newListId) {
-        setCopyState('error');
-        return;
-      }
-      for (const item of items) {
-        const itemResult = await createListItem({
-          variables: {
-            osm_id: item.osm_id,
-            name: item.name,
-            category: item.category ?? null,
-            list: newListId,
-          },
-          context: { headers: authHeader },
-        });
-        if (itemResult.error) {
-          setCopyState('error');
-          return;
-        }
-      }
-      setCopyState('done');
-    } catch {
-      setCopyState('error');
-    }
-  }
+  const { copyState, handleCopy } = useCopyList(listName, items);
 
   if (copyState === 'done') {
     return (
@@ -388,7 +325,7 @@ export default function PublicListPage({ pageState, listData, username, listId, 
             </div>
             <p className={styles.mapLegend}>
               <span className={styles.mapLegendItem}>
-                <span className={styles.mapLegendDot} style={{ background: '#c724b1' }} aria-hidden="true" />
+                <span className={styles.mapLegendDot} style={{ background: 'var(--brand)' }} aria-hidden="true" />
                 To do
               </span>
               <span className={styles.mapLegendItem}>
