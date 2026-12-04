@@ -1,6 +1,6 @@
 import { gql } from '@apollo/client';
 import Cookie from 'js-cookie';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { type ReactNode, createContext, useContext, useEffect, useState } from 'react';
 import { client } from '../pages/_app';
 
 type User = {
@@ -23,7 +23,7 @@ type GetMeQueryData = {
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
-export const AppProvider = ({ children }) => {
+export const AppProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [initialized, setInitialized] = useState(false);
 

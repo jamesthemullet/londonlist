@@ -8,21 +8,11 @@ import { CATEGORY_META } from '../lib/category-meta';
 import { buildOgImageUrl } from '../lib/og-image';
 import { safeJsonLd } from '../lib/json-ld';
 import { API_URL, SITE_URL } from '../lib/site';
+import type { PublicList } from '../lib/public-list';
 import styles from './explore.module.css';
 
 export type SortOption = 'most-places' | 'fewest-places' | 'alphabetical' | 'most-viewed';
 const OG_IMAGE = buildOgImageUrl({ title: 'Explore London Lists — London List' }, SITE_URL);
-
-type PublicList = {
-  documentId: string;
-  name: string;
-  description?: string | null;
-  username: string | null;
-  itemCount: number;
-  viewCount?: number;
-  categories: string[];
-  isFeatured?: boolean;
-};
 
 type Props = {
   lists: PublicList[];

@@ -7,16 +7,8 @@ import { safeJsonLd } from '../../lib/json-ld';
 import { CATEGORY_META } from '../../lib/category-meta';
 import type { CategoryMeta } from '../../lib/category-meta';
 import { API_URL, SITE_URL } from '../../lib/site';
+import type { PublicList } from '../../lib/public-list';
 import styles from '../explore.module.css';
-
-type PublicList = {
-  documentId: string;
-  name: string;
-  description?: string | null;
-  username: string | null;
-  itemCount: number;
-  categories: string[];
-};
 
 export function buildCategoryJsonLd(
   category: string,
