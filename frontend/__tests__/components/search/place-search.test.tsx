@@ -57,6 +57,31 @@ describe('PlaceSearch — item counter for free users', () => {
   });
 });
 
+describe('PlaceSearch — near-limit warning', () => {
+  it('shows a warning when at 75% of the item limit (15/20)', () => {
+    render(<PlaceSearch listId="list-1" itemCount={15} isPro={false} freeItemLimit={20} />);
+    expect(screen.getByText(/15\/20 places used/)).toBeInTheDocument();
+    expect(screen.getByText(/5 remaining on free plan/)).toBeInTheDocument();
+  });
+
+  it('shows the upgrade link in the near-limit warning', () => {
+    render(<PlaceSearch listId="list-1" itemCount={16} isPro={false} freeItemLimit={20} />);
+    const link = screen.getByRole('link', { name: /Upgrade to Pro/i });
+    expect(link).toHaveAttribute('href', '/pricing');
+  });
+
+  it('shows the quiet counter below the 75% threshold (14/20)', () => {
+    render(<PlaceSearch listId="list-1" itemCount={14} isPro={false} freeItemLimit={20} />);
+    expect(screen.getByText('14/20 places on free plan')).toBeInTheDocument();
+    expect(screen.queryByText(/remaining on free plan/)).not.toBeInTheDocument();
+  });
+
+  it('does not show near-limit warning for Pro users', () => {
+    render(<PlaceSearch listId="list-1" itemCount={16} isPro={true} freeItemLimit={20} />);
+    expect(screen.queryByText(/remaining on free plan/)).not.toBeInTheDocument();
+  });
+});
+
 describe('PlaceSearch — limit reached state', () => {
   it('shows the limit banner instead of the search input when at the free item limit', () => {
     render(<PlaceSearch listId="list-1" itemCount={20} isPro={false} freeItemLimit={20} />);
