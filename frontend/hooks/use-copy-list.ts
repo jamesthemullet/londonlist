@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { getGraphQLErrorCode } from '../lib/graphql-error';
 import { useAuthHeader } from './use-auth-header';
 
-export type CopyState = 'idle' | 'copying' | 'done' | 'error' | 'limit_reached';
+type CopyState = 'idle' | 'copying' | 'done' | 'error' | 'limit_reached';
 
 export type CopyItem = {
   osm_id: string;

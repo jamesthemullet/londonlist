@@ -49,8 +49,8 @@ test.describe('Public list page — happy path', () => {
     await page.route(GRAPHQL_URL, (route, request) =>
       handleGraphql(route, request, {
         __me: MOCK_USER,
-        CopyListCreateMyList: { createMyList: { documentId: 'new_list_id', name: 'E2E Fixture List' } },
-        CopyListCreateListItem: { createListItem: { documentId: 'new_item_id' } },
+        CopyListHookCreateMyList: { createMyList: { documentId: 'new_list_id', name: 'E2E Fixture List' } },
+        CopyListHookCreateListItem: { createListItem: { documentId: 'new_item_id' } },
       }),
     );
 
