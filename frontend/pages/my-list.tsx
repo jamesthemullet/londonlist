@@ -24,6 +24,7 @@ type List = {
   description?: string | null;
   isPublic: boolean;
   viewCount: number;
+  copyCount: number;
   itemCount: number;
   completedCount: number;
 };
@@ -39,6 +40,7 @@ const LIST_FIELDS_FRAGMENT = gql`
     description
     isPublic
     viewCount
+    copyCount
   }
 `;
 
@@ -101,6 +103,7 @@ function ProStatsCard({ lists, isPro }: { lists: List[]; isPro: boolean }) {
   const totalCompleted = lists.reduce((sum, l) => sum + (l.completedCount ?? 0), 0);
   const completionRate = totalItems > 0 ? Math.round((totalCompleted / totalItems) * 100) : 0;
   const totalViews = publicLists.reduce((sum, l) => sum + (l.viewCount ?? 0), 0);
+  const totalCopies = publicLists.reduce((sum, l) => sum + (l.copyCount ?? 0), 0);
   const topList =
     publicLists.length > 1
       ? publicLists.reduce((best, l) =>
@@ -144,6 +147,12 @@ function ProStatsCard({ lists, isPro }: { lists: List[]; isPro: boolean }) {
                 ({topList.viewCount?.toLocaleString()} views)
               </span>
             </dd>
+          </div>
+        )}
+        {totalCopies > 0 && (
+          <div className={styles.statItem}>
+            <dt className={styles.statLabel}>Times copied</dt>
+            <dd className={styles.statValue}>{totalCopies.toLocaleString()}</dd>
           </div>
         )}
       </dl>
@@ -517,14 +526,29 @@ export default function MyListPage() {
               <p className={styles.panelText}>
                 <span className={styles.viewCountNumber}>{activeList.viewCount ?? 0}</span>{' '}
                 {activeList.viewCount === 1 ? 'view' : 'views'}
+                {(activeList.copyCount ?? 0) > 0 && (
+                  <>
+                    {' · '}
+                    <span className={styles.viewCountNumber}>{activeList.copyCount}</span>{' '}
+                    {activeList.copyCount === 1 ? 'copy' : 'copies'}
+                  </>
+                )}
               </p>
             ) : (
-              <p className={styles.panelText}>
-                <Link href="/pricing" className={styles.inlineLink}>
-                  Upgrade to Pro
-                </Link>{' '}
-                to see how many times your list has been viewed.
-              </p>
+              <>
+                {(activeList.copyCount ?? 0) > 0 && (
+                  <p className={styles.panelText}>
+                    <span className={styles.viewCountNumber}>{activeList.copyCount}</span>{' '}
+                    {activeList.copyCount === 1 ? 'person copied' : 'people copied'} this list.
+                  </p>
+                )}
+                <p className={styles.panelText}>
+                  <Link href="/pricing" className={styles.inlineLink}>
+                    Upgrade to Pro
+                  </Link>{' '}
+                  to see how many times your list has been viewed.
+                </p>
+              </>
             )}
           </>
         ) : (

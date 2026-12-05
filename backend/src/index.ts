@@ -66,6 +66,7 @@ export default {
           name: String!
           isPublic: Boolean!
           viewCount: Int
+          copyCount: Int
           description: String
           itemCount: Int
           completedCount: Int
@@ -585,6 +586,11 @@ export default {
                   });
                 }),
               );
+
+              await strapi.documents('api::list.list').update({
+                documentId: args.sourceDocumentId,
+                data: { copyCount: ((sourceList as { copyCount?: number }).copyCount ?? 0) + 1 } as unknown as never,
+              });
 
               return {
                 ...newList,
