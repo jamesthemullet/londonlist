@@ -2,8 +2,9 @@ import Cookie from 'js-cookie';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAppContext } from '../context/AppContext';
+import { useRequireAuth } from '../hooks/use-auth-redirect';
 import { usePlanLimits } from '../hooks/use-plan-limits';
 import { API_URL } from '../lib/site';
 import styles from './account.module.css';
@@ -20,6 +21,7 @@ export default function AccountPage() {
   const { user, setUser, initialized } = useAppContext();
   const { freeListLimit } = usePlanLimits();
   const router = useRouter();
+  useRequireAuth('/login?next=/account');
 
   const [passwordForm, setPasswordForm] = useState<PasswordFormState>({
     currentPassword: '',
@@ -32,12 +34,6 @@ export default function AccountPage() {
   const [deleteStatus, setDeleteStatus] = useState<SectionStatus>('idle');
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-
-  useEffect(() => {
-    if (initialized && !user) {
-      router.push('/login?next=/account');
-    }
-  }, [initialized, user, router]);
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();

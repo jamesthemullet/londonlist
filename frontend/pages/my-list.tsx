@@ -13,6 +13,7 @@ import CityInterestPrompt from '../components/city-interest-prompt/city-interest
 import WelcomeChecklist from '../components/welcome-checklist/welcome-checklist';
 import { useAppContext } from '../context/AppContext';
 import { useAuthHeader } from '../hooks/use-auth-header';
+import { useRequireAuth } from '../hooks/use-auth-redirect';
 import { usePlanLimits } from '../hooks/use-plan-limits';
 import { getGraphQLErrorCode } from '../lib/graphql-error';
 import { SITE_URL } from '../lib/site';
@@ -173,11 +174,7 @@ export default function MyListPage() {
   const newListInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (initialized && user === null) {
-      router.push('/login');
-    }
-  }, [initialized, user, router]);
+  useRequireAuth('/login');
 
   useEffect(() => {
     try {
