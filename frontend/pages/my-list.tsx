@@ -86,6 +86,28 @@ function ProStatsCard({ lists, isPro }: { lists: List[]; isPro: boolean }) {
   if (isPro && !hasPublicLists && totalItems === 0) return null;
 
   if (!isPro) {
+    const totalViews = publicLists.reduce((sum, l) => sum + (l.viewCount ?? 0), 0);
+
+    if (totalViews > 0) {
+      const listWord = publicLists.length === 1 ? 'list' : 'lists';
+      const hasOrHave = publicLists.length === 1 ? 'has' : 'have';
+      return (
+        <aside className={styles.statsCard} aria-label="List analytics">
+          <p className={styles.statsLockedText}>
+            Your public {listWord} {hasOrHave} been viewed{' '}
+            <strong>{totalViews.toLocaleString()}</strong>{' '}
+            {totalViews === 1 ? 'time' : 'times'} in total.
+          </p>
+          <p className={styles.statsLockedText}>
+            <Link href="/pricing" className={styles.statsUpgradeLink}>
+              Upgrade to Pro
+            </Link>{' '}
+            to unlock per-list analytics and see your most-viewed list.
+          </p>
+        </aside>
+      );
+    }
+
     return (
       <aside className={styles.statsCard} aria-label="List analytics">
         <p className={styles.statsLockedText}>
