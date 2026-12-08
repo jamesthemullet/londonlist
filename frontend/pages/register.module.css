@@ -41,6 +41,13 @@
   margin-top: 0.5rem;
 }
 
+.consent {
+  font-size: 0.75rem;
+  color: #666;
+  text-align: center;
+  margin: 0.75rem 0 0;
+}
+
 .copyListBanner {
   width: 100%;
   background: #fdf4ff;
