@@ -10,6 +10,7 @@ import { useAppContext } from '../context/AppContext';
 import { useRedirectIfAuthed } from '../hooks/use-auth-redirect';
 import Loader from '../components/Loader';
 import Form from '../components/core/form/form';
+import { USER_FIELDS_FRAGMENT, type UserFields } from '../lib/user-fields';
 
 function getSafeNext(query: ParsedUrlQuery): string | null {
   const next = query.next;
@@ -21,13 +22,7 @@ function getSafeNext(query: ParsedUrlQuery): string | null {
 type LoginMutationData = {
   login: {
     jwt: string;
-    user: {
-      id: string;
-      documentId: string;
-      username: string;
-      email: string;
-      isPro: boolean;
-    };
+    user: UserFields;
   };
 };
 
@@ -41,14 +36,11 @@ const LOGIN_MUTATION = gql`
     login(input: { identifier: $identifier, password: $password }) {
       jwt
       user {
-        id
-        documentId
-        username
-        email
-        isPro
+        ...UserFields
       }
     }
   }
+  ${USER_FIELDS_FRAGMENT}
 `;
 
 export default function LoginRoute() {
