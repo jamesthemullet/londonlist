@@ -18,12 +18,13 @@ describe("buildSitemapEntries", () => {
 		expect(home?.changefreq).toBe("daily");
 	});
 
-	it("includes static pages (explore, templates, pricing, register, area) but not login", () => {
+	it("includes static pages (explore, templates, pricing, faq, register, area) but not login", () => {
 		const entries = buildSitemapEntries([]);
 		const locs = entries.map((e) => e.loc);
 		expect(locs).toContain("/explore");
 		expect(locs).toContain("/templates");
 		expect(locs).toContain("/pricing");
+		expect(locs).toContain("/faq");
 		expect(locs).toContain("/register");
 		expect(locs).not.toContain("/login");
 		expect(locs).toContain("/area");
@@ -43,6 +44,14 @@ describe("buildSitemapEntries", () => {
 		expect(pricing).toBeDefined();
 		expect(pricing?.changefreq).toBe("monthly");
 		expect(pricing?.priority).toBe("0.8");
+	});
+
+	it("includes the FAQ page with monthly changefreq and priority 0.6", () => {
+		const entries = buildSitemapEntries([]);
+		const faq = entries.find((e) => e.loc === "/faq");
+		expect(faq).toBeDefined();
+		expect(faq?.changefreq).toBe("monthly");
+		expect(faq?.priority).toBe("0.6");
 	});
 
 	it("includes a public list entry with the correct path", () => {
@@ -67,10 +76,10 @@ describe("buildSitemapEntries", () => {
 
 	it("returns only static pages when the list is empty", () => {
 		const entries = buildSitemapEntries([]);
-		// homepage, explore, templates, N template detail pages, pricing, register,
+		// homepage, explore, templates, N template detail pages, pricing, faq, register,
 		// area index, N area detail pages, N category pages (login removed — noindex)
 		const expectedStatic =
-			5 +
+			6 +
 			TEMPLATES.length +
 			1 +
 			Object.keys(AREA_META).length +
@@ -85,7 +94,7 @@ describe("buildSitemapEntries", () => {
 		];
 		const entries = buildSitemapEntries(lists);
 		const expectedStatic =
-			5 +
+			6 +
 			TEMPLATES.length +
 			1 +
 			Object.keys(AREA_META).length +
