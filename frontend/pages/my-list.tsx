@@ -2,7 +2,6 @@ import { gql } from '@apollo/client';
 import { useMutation, useQuery } from '@apollo/client/react';
 import Head from 'next/head';
 import Link from 'next/link';
-import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 import ListVisibilityToggle from '../components/list-visibility-toggle/list-visibility-toggle';
 import MyList from '../components/my-list/my-list';
@@ -13,6 +12,7 @@ import CityInterestPrompt from '../components/city-interest-prompt/city-interest
 import WelcomeChecklist from '../components/welcome-checklist/welcome-checklist';
 import { useAppContext } from '../context/AppContext';
 import { useAuthHeader } from '../hooks/use-auth-header';
+import { useRequireAuth } from '../hooks/use-auth-redirect';
 import { usePlanLimits } from '../hooks/use-plan-limits';
 import { getGraphQLErrorCode } from '../lib/graphql-error';
 import { SITE_URL } from '../lib/site';
@@ -175,7 +175,6 @@ function ProStatsCard({ lists, isPro }: { lists: List[]; isPro: boolean }) {
 
 export default function MyListPage() {
   const { user, initialized } = useAppContext();
-  const router = useRouter();
   const authHeader = useAuthHeader();
   const [activeListId, setActiveListId] = useState<string | null>(null);
   const hasAutoCreated = useRef(false);
@@ -195,11 +194,7 @@ export default function MyListPage() {
   const newListInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (initialized && user === null) {
-      router.push('/login');
-    }
-  }, [initialized, user, router]);
+  useRequireAuth(initialized, user, '/login');
 
   useEffect(() => {
     try {
