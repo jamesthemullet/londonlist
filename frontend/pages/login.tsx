@@ -5,8 +5,9 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import type { ParsedUrlQuery } from 'node:querystring';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAppContext } from '../context/AppContext';
+import { useRedirectIfAuthed } from '../hooks/use-auth-redirect';
 import Loader from '../components/Loader';
 import Form from '../components/core/form/form';
 
@@ -55,11 +56,7 @@ export default function LoginRoute() {
   const router = useRouter();
   const nextPath = getSafeNext(router.query);
 
-  useEffect(() => {
-    if (initialized && user) {
-      router.replace(nextPath ?? '/my-list');
-    }
-  }, [initialized, user, router, nextPath]);
+  useRedirectIfAuthed(initialized, user, nextPath ?? '/my-list');
 
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [loginMutation, { loading, error }] = useMutation<

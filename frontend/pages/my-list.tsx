@@ -2,7 +2,6 @@ import { gql } from '@apollo/client';
 import { useMutation, useQuery } from '@apollo/client/react';
 import Head from 'next/head';
 import Link from 'next/link';
-import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 import ListVisibilityToggle from '../components/list-visibility-toggle/list-visibility-toggle';
 import MyList from '../components/my-list/my-list';
@@ -13,6 +12,7 @@ import CityInterestPrompt from '../components/city-interest-prompt/city-interest
 import WelcomeChecklist from '../components/welcome-checklist/welcome-checklist';
 import { useAppContext } from '../context/AppContext';
 import { useAuthHeader } from '../hooks/use-auth-header';
+import { useRequireAuth } from '../hooks/use-auth-redirect';
 import { usePlanLimits } from '../hooks/use-plan-limits';
 import { getGraphQLErrorCode } from '../lib/graphql-error';
 import { SITE_URL } from '../lib/site';
@@ -88,6 +88,28 @@ function ProStatsCard({ lists, isPro }: { lists: List[]; isPro: boolean }) {
   if (isPro && !hasPublicLists && totalItems === 0) return null;
 
   if (!isPro) {
+    const totalViews = publicLists.reduce((sum, l) => sum + (l.viewCount ?? 0), 0);
+
+    if (totalViews > 0) {
+      const listWord = publicLists.length === 1 ? 'list' : 'lists';
+      const hasOrHave = publicLists.length === 1 ? 'has' : 'have';
+      return (
+        <aside className={styles.statsCard} aria-label="List analytics">
+          <p className={styles.statsLockedText}>
+            Your public {listWord} {hasOrHave} been viewed{' '}
+            <strong>{totalViews.toLocaleString()}</strong>{' '}
+            {totalViews === 1 ? 'time' : 'times'} in total.
+          </p>
+          <p className={styles.statsLockedText}>
+            <Link href="/pricing" className={styles.statsUpgradeLink}>
+              Upgrade to Pro
+            </Link>{' '}
+            to unlock per-list analytics and see your most-viewed list.
+          </p>
+        </aside>
+      );
+    }
+
     return (
       <aside className={styles.statsCard} aria-label="List analytics">
         <p className={styles.statsLockedText}>
@@ -162,7 +184,6 @@ function ProStatsCard({ lists, isPro }: { lists: List[]; isPro: boolean }) {
 
 export default function MyListPage() {
   const { user, initialized } = useAppContext();
-  const router = useRouter();
   const authHeader = useAuthHeader();
   const [activeListId, setActiveListId] = useState<string | null>(null);
   const hasAutoCreated = useRef(false);
@@ -182,11 +203,7 @@ export default function MyListPage() {
   const newListInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (initialized && user === null) {
-      router.push('/login');
-    }
-  }, [initialized, user, router]);
+  useRequireAuth(initialized, user, '/login');
 
   useEffect(() => {
     try {

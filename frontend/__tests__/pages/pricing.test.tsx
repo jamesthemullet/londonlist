@@ -158,9 +158,16 @@ describe('PricingPage — CTAs for unauthenticated users', () => {
     expect(screen.getByText(/you.ll need to sign in first/i)).toBeInTheDocument();
   });
 
-  it('shows the trial pricing note', () => {
+  it('shows the trial pricing note for monthly billing', () => {
     render(<PricingPage />);
     expect(screen.getByText(/14 days free.*£3\.99\/month/i)).toBeInTheDocument();
+  });
+
+  it('shows the annual trial pricing note when annual billing is selected', () => {
+    render(<PricingPage />);
+    fireEvent.click(screen.getByRole('button', { name: /annual/i }));
+    expect(screen.getByText(/14 days free.*£39\.99\/year/i)).toBeInTheDocument();
+    expect(screen.queryByText(/14 days free.*£3\.99\/month/i)).not.toBeInTheDocument();
   });
 });
 
@@ -274,6 +281,30 @@ describe('PricingPage — upgrade checkout (handleUpgrade)', () => {
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining('/api/stripe/create-checkout-session'),
       expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('sends billingPeriod: annual when annual toggle is selected', async () => {
+    mockUseAppContext.mockReturnValue({ user: freeUser, setUser: jest.fn(), initialized: true });
+    // biome-ignore lint/suspicious/noExplicitAny: minimal window.location mock for jsdom
+    (window as any).location = { href: '' };
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ url: 'https://checkout.stripe.com/pay/cs_test_annual' }),
+    });
+
+    render(<PricingPage />);
+    fireEvent.click(screen.getByRole('button', { name: /annual/i }));
+    fireEvent.click(screen.getByRole('button', { name: /start 14-day free trial/i }));
+
+    await screen.findByRole('button', { name: /redirecting/i });
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/api/stripe/create-checkout-session'),
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ billingPeriod: 'annual' }),
+      }),
     );
   });
 
