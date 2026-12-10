@@ -2,6 +2,7 @@ import { gql } from '@apollo/client';
 import { useMutation } from '@apollo/client/react';
 import Cookie from 'js-cookie';
 import Head from 'next/head';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { type FormEvent, useState } from 'react';
 import Loader from '../components/Loader';
@@ -201,6 +202,11 @@ export default function RegisterRoute() {
           <Button type="submit" disabled={!isFormValid}>
             Sign Up
           </Button>
+          <p className={styles.consent}>
+            By signing up you agree to our{' '}
+            <Link href="/terms-of-service">Terms of Service</Link> and{' '}
+            <Link href="/privacy-policy">Privacy Policy</Link>.
+          </p>
         </form>
       </div>
       </div>

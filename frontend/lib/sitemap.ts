@@ -52,6 +52,8 @@ const STATIC_PAGES: SitemapEntry[] = [
 	...TEMPLATE_DETAIL_PAGES,
 	{ loc: "/pricing", changefreq: "monthly", priority: "0.8" },
 	{ loc: "/register", changefreq: "monthly", priority: "0.5" },
+	{ loc: "/privacy-policy", changefreq: "yearly", priority: "0.3" },
+	{ loc: "/terms-of-service", changefreq: "yearly", priority: "0.3" },
 	{ loc: "/area", changefreq: "weekly", priority: "0.8" },
 	...AREA_DETAIL_PAGES,
 	...CATEGORY_PAGES,
