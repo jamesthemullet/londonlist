@@ -10,13 +10,18 @@ export function requireUser(context: { state?: { user?: unknown } }) {
   return user;
 }
 
+export function throwLimitError(code: string, message: string): never {
+  const err = new Error(message) as Error & { extensions?: Record<string, unknown> };
+  err.extensions = { code };
+  throw err;
+}
+
 export default {
   register({ strapi }) {
     const extensionService = strapi.plugin('graphql').service('extension');
 
     extensionService.shadowCRUD('api::list.list').disable();
     extensionService.shadowCRUD('api::list-item.list-item').disable();
-    extensionService.shadowCRUD('api::list-setting.list-setting').disableQueries();
     extensionService.shadowCRUD('api::city-interest.city-interest').disable();
 
     extensionService.use(() => ({
@@ -88,7 +93,6 @@ export default {
         extend type Query {
           myLists: [ListEntity]
           listItems(filters: ListItemFilters, sort: [String]): [ListItem]!
-          listSettings: [ListSetting]!
           place(osm_id: String!): PublicPlace
           placesByArea(area: String!): [PublicPlace]
           relatedPlaces(osm_id: String!, limit: Int): [PublicPlace!]!
@@ -266,15 +270,6 @@ export default {
               });
             },
           },
-          listSettings: {
-            async resolve(_parent, _args, context) {
-              const user = requireUser(context);
-
-              return strapi.documents('api::list-setting.list-setting').findMany({
-                filters: { user: { id: { $eq: user.id } } },
-              });
-            },
-          },
           myLists: {
             async resolve(_parent, _args, context) {
               const user = requireUser(context);
@@ -358,11 +353,7 @@ export default {
                     fields: ['documentId'],
                   });
                   if (existingItems.length >= FREE_ITEM_LIMIT) {
-                    const err = new Error('Free plan item limit reached') as Error & {
-                      extensions?: Record<string, unknown>;
-                    };
-                    err.extensions = { code: 'FREE_ITEM_LIMIT_REACHED' };
-                    throw err;
+                    throwLimitError('FREE_ITEM_LIMIT_REACHED', 'Free plan item limit reached');
                   }
                 }
               }
@@ -373,34 +364,6 @@ export default {
                   user: user.id,
                   list: listDocumentId ?? null,
                 },
-              });
-            },
-          },
-          createListSetting: {
-            async resolve(_parent, args, context) {
-              const user = requireUser(context);
-
-              return strapi.documents('api::list-setting.list-setting').create({
-                data: { ...args.data, user: user.id },
-              });
-            },
-          },
-          updateListSetting: {
-            async resolve(_parent, args, context) {
-              const user = requireUser(context);
-
-              assertOwned(
-                await strapi.documents('api::list-setting.list-setting').findOne({
-                  documentId: args.documentId,
-                  populate: ['user'],
-                }),
-                user.id,
-              );
-
-              const { isPublic } = args.data ?? {};
-              return strapi.documents('api::list-setting.list-setting').update({
-                documentId: args.documentId,
-                data: { isPublic },
               });
             },
           },
@@ -417,11 +380,7 @@ export default {
               });
 
               if (!fullUser?.isPro && existingLists.length >= FREE_LIST_LIMIT) {
-                const err = new Error('Free plan limit reached') as Error & {
-                  extensions?: Record<string, unknown>;
-                };
-                err.extensions = { code: 'FREE_LIST_LIMIT_REACHED' };
-                throw err;
+                throwLimitError('FREE_LIST_LIMIT_REACHED', 'Free plan limit reached');
               }
 
               // On first list creation, migrate any pre-existing unassigned items into it. They are
@@ -539,11 +498,7 @@ export default {
               });
 
               if (!fullUser?.isPro && existingLists.length >= FREE_LIST_LIMIT) {
-                const err = new Error('Free plan list limit reached') as Error & {
-                  extensions?: Record<string, unknown>;
-                };
-                err.extensions = { code: 'FREE_LIST_LIMIT_REACHED' };
-                throw err;
+                throwLimitError('FREE_LIST_LIMIT_REACHED', 'Free plan list limit reached');
               }
 
               const typedSourceList = sourceList as typeof sourceList & {
@@ -624,8 +579,6 @@ async function grantPermissions(strapi) {
   if (!authenticatedRole) return;
 
   const actions = [
-    'api::list-setting.list-setting.find',
-    'api::list-setting.list-setting.create',
     'api::stripe.stripe.createCheckoutSession',
     'api::stripe.stripe.confirmCheckoutSession',
     'api::stripe.stripe.createCustomerPortalSession',
@@ -637,8 +590,6 @@ async function grantPermissions(strapi) {
     'api::list-item.list-item.create',
     'api::list-item.list-item.update',
     'api::list-item.list-item.delete',
-    'api::list-setting.list-setting.findOne',
-    'api::list-setting.list-setting.update',
     'api::list.list.find',
     'api::list.list.findOne',
     'api::list.list.create',

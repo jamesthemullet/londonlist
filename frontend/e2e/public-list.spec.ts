@@ -54,8 +54,8 @@ test.describe('Public list detail page — not found', () => {
   });
 });
 
-test.describe('Public list legacy page — not found', () => {
-  test('shows the 404 page when the user does not exist', async ({ page }) => {
+test.describe('/list/[username] — no longer routed', () => {
+  test('shows the 404 page for a bare /list/:username URL', async ({ page }) => {
     await page.route(GRAPHQL_URL, (route, request) =>
       handleGraphql(route, request, { __me: null }),
     );

@@ -1,4 +1,4 @@
-import indexPlugin, { isOwnedBy, requireUser } from './index';
+import indexPlugin, { isOwnedBy, requireUser, throwLimitError } from './index';
 
 describe('isOwnedBy', () => {
   it('returns true when the document user id matches', () => {
@@ -30,6 +30,24 @@ describe('requireUser', () => {
 
   it('throws Forbidden access when state is missing', () => {
     expect(() => requireUser({})).toThrow('Forbidden access');
+  });
+});
+
+describe('throwLimitError', () => {
+  it('throws an error with the given message', () => {
+    expect(() => throwLimitError('FREE_LIST_LIMIT_REACHED', 'Free plan limit reached')).toThrow(
+      'Free plan limit reached',
+    );
+  });
+
+  it('attaches the code to extensions on the thrown error', () => {
+    try {
+      throwLimitError('FREE_ITEM_LIMIT_REACHED', 'Free plan item limit reached');
+    } catch (err) {
+      expect((err as Error & { extensions?: Record<string, unknown> }).extensions).toEqual({
+        code: 'FREE_ITEM_LIMIT_REACHED',
+      });
+    }
   });
 });
 
@@ -108,24 +126,10 @@ describe('register — shadowCRUD', () => {
     expect(disableItem).toHaveBeenCalled();
   });
 
-  it('disables shadowCRUD queries for api::list-setting.list-setting', () => {
-    const disableQueries = jest.fn();
-    const shadowCRUD = jest.fn((uid: string) => ({
-      disable: jest.fn(),
-      disableQueries: uid === 'api::list-setting.list-setting' ? disableQueries : jest.fn(),
-    }));
-    const mockStrapi = {
-      plugin: jest.fn(() => ({ service: jest.fn(() => ({ use: jest.fn(), shadowCRUD })) })),
-    };
-    (indexPlugin as { register: (args: { strapi: unknown }) => void }).register({ strapi: mockStrapi });
-    expect(shadowCRUD).toHaveBeenCalledWith('api::list-setting.list-setting');
-    expect(disableQueries).toHaveBeenCalled();
-  });
 });
 
 describe('register — GraphQL schema', () => {
-  // list-setting only has its queries disabled, so shadowCRUD still generates these two.
-  const generatedByShadowCRUD = ['Mutation.createListSetting', 'Mutation.updateListSetting'];
+  const generatedByShadowCRUD: string[] = [];
 
   // Strapi refuses to start if a resolver has no matching field in the schema.
   it.each(['Query', 'Mutation'] as const)('declares a schema field for every %s resolver', (type) => {
@@ -1067,19 +1071,15 @@ describe('bootstrap', () => {
     );
   });
 
-  it('creates a list-setting.find permission that does not already exist', async () => {
+  it('does not create list-setting.list-setting.find permission (surface removed)', async () => {
     process.env.NODE_ENV = 'test';
     const { strapi, permissionQuery } = strapiWithRoleAndPermission({ existingPermission: null });
 
     await indexPlugin.bootstrap({ strapi });
 
-    expect(permissionQuery.create).toHaveBeenCalledWith(
+    expect(permissionQuery.create).not.toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({
-          action: 'api::list-setting.list-setting.find',
-          role: 10,
-          enabled: true,
-        }),
+        data: expect.objectContaining({ action: 'api::list-setting.list-setting.find' }),
       }),
     );
   });
