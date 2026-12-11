@@ -15,7 +15,7 @@ import { useAuthHeader } from '../hooks/use-auth-header';
 import { useRequireAuth } from '../hooks/use-auth-redirect';
 import { usePlanLimits } from '../hooks/use-plan-limits';
 import { getGraphQLErrorCode } from '../lib/graphql-error';
-import { SITE_URL } from '../lib/site';
+import { SITE_URL, buildListUrl } from '../lib/site';
 import styles from './my-list.module.css';
 
 type List = {
@@ -378,7 +378,7 @@ export default function MyListPage() {
 
   const handleCopyLink = async () => {
     if (!activeList || !user) return;
-    const url = `${window.location.origin}/list/${user.username}/${activeList.documentId}`;
+    const url = buildListUrl(user.username, activeList.documentId, window.location.origin);
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
@@ -399,7 +399,7 @@ export default function MyListPage() {
 
   const isPro = user.isPro ?? false;
   const publicListUrl = activeList
-    ? `${SITE_URL}/list/${user.username}/${activeList.documentId}`
+    ? buildListUrl(user.username, activeList.documentId)
     : '';
   const usagePips = Array.from({ length: freeListLimit }, (_, i) => i < lists.length);
 
@@ -519,7 +519,7 @@ export default function MyListPage() {
               <input
                 className={styles.shareUrl}
                 readOnly
-                value={`${typeof window !== 'undefined' ? window.location.origin : ''}/list/${user.username}/${activeList.documentId}`}
+                value={buildListUrl(user.username, activeList.documentId, typeof window !== 'undefined' ? window.location.origin : '')}
                 aria-label="Public list URL"
                 onFocus={(e) => e.currentTarget.select()}
               />
