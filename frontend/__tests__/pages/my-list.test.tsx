@@ -1184,6 +1184,105 @@ describe('MyListPage — Pro analytics stats card', () => {
   });
 });
 
+describe('MyListPage — copy counts', () => {
+  const LIST_WITH_COPIES = [
+    { documentId: 'list-pub', name: 'My Public List', isPublic: true, viewCount: 42, copyCount: 3 },
+  ];
+  const LIST_NO_COPIES = [
+    { documentId: 'list-pub', name: 'My Public List', isPublic: true, viewCount: 42, copyCount: 0 },
+  ];
+
+  it('shows copy count for Pro users when > 0', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LIST_WITH_COPIES } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_PRO_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).getByText('3')).toBeInTheDocument();
+    expect(within(shareSection).getByText(/copies/)).toBeInTheDocument();
+  });
+
+  it('uses singular "copy" when copy count is 1', () => {
+    setupMutations();
+    const LIST_ONE_COPY = [
+      { documentId: 'list-pub', name: 'My Public List', isPublic: true, viewCount: 42, copyCount: 1 },
+    ];
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LIST_ONE_COPY } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_PRO_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).getByText(/\bcopy\b/)).toBeInTheDocument();
+    expect(within(shareSection).queryByText(/\bcopies\b/)).not.toBeInTheDocument();
+  });
+
+  it('does not show copy count for Pro users when 0', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LIST_NO_COPIES } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_PRO_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).queryByText(/copies?/)).not.toBeInTheDocument();
+  });
+
+  it('shows copy count for free users when > 0', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LIST_WITH_COPIES } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).getByText('3')).toBeInTheDocument();
+    expect(within(shareSection).getByText(/people copied/)).toBeInTheDocument();
+  });
+
+  it('does not show copy count for free users when 0', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LIST_NO_COPIES } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    expect(screen.queryByText(/people copied/)).not.toBeInTheDocument();
+  });
+
+  it('shows "Times copied" stat in ProStatsCard when total copies > 0', () => {
+    setupMutations();
+    const LISTS_WITH_COPIES = [
+      { documentId: 'list-1', name: 'Hidden Pubs', isPublic: true, viewCount: 52, itemCount: 8, completedCount: 4, copyCount: 5 },
+      { documentId: 'list-2', name: 'Museum Trail', isPublic: true, viewCount: 35, itemCount: 5, completedCount: 5, copyCount: 2 },
+    ];
+    mockUseAppContext.mockReturnValue({ user: MOCK_PRO_USER, initialized: true });
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LISTS_WITH_COPIES } });
+
+    render(<MyListPage />);
+
+    const statsCard = screen.getByRole('complementary', { name: 'List analytics' });
+    expect(within(statsCard).getByText('Times copied')).toBeInTheDocument();
+    expect(within(statsCard).getByText('7')).toBeInTheDocument();
+  });
+
+  it('does not show "Times copied" in ProStatsCard when total copies are 0', () => {
+    setupMutations();
+    const LISTS_NO_COPIES = [
+      { documentId: 'list-1', name: 'Hidden Pubs', isPublic: true, viewCount: 52, itemCount: 8, completedCount: 4, copyCount: 0 },
+    ];
+    mockUseAppContext.mockReturnValue({ user: MOCK_PRO_USER, initialized: true });
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LISTS_NO_COPIES } });
+
+    render(<MyListPage />);
+
+    const statsCard = screen.getByRole('complementary', { name: 'List analytics' });
+    expect(within(statsCard).queryByText('Times copied')).not.toBeInTheDocument();
+  });
+});
+
 describe('MyListPage — auto-create list', () => {
   it('auto-creates "My List" when the user has no lists', async () => {
     const { mockCreate } = setupMutations();
