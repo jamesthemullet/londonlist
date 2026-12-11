@@ -12,6 +12,7 @@ import { buildOgImageUrl } from '../../../lib/og-image';
 import { buildPlaceUrl } from '../../../lib/place';
 import { safeJsonLd } from '../../../lib/json-ld';
 import { API_URL, SITE_URL } from '../../../lib/site';
+import type { PublicList as PublicExploreList } from '../../../lib/public-list';
 import BookingLinks from '../../../components/booking-links/booking-links';
 import styles from '../[username].module.css';
 import type { MapItem } from '../../../components/map/list-map';
@@ -51,14 +52,6 @@ type RelatedList = {
   documentId: string;
   name: string;
   username: string;
-  itemCount: number;
-  categories: string[];
-};
-
-type PublicExploreList = {
-  documentId: string;
-  name: string;
-  username: string | null;
   itemCount: number;
   categories: string[];
 };
@@ -332,7 +325,7 @@ export default function PublicListPage({ pageState, listData, username, listId, 
             </div>
             <p className={styles.mapLegend}>
               <span className={styles.mapLegendItem}>
-                <span className={styles.mapLegendDot} style={{ background: '#c724b1' }} aria-hidden="true" />
+                <span className={styles.mapLegendDot} style={{ background: 'var(--brand)' }} aria-hidden="true" />
                 To do
               </span>
               <span className={styles.mapLegendItem}>

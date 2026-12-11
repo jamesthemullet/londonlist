@@ -21,7 +21,7 @@
   padding: 0.5rem;
   width: 100%;
   font-size: 1rem;
-  border: 1px solid #c724b1;
+  border: 1px solid var(--brand);
   border-radius: 5px;
 }
 

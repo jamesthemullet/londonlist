@@ -160,6 +160,10 @@ export default function PricingPage() {
 
   const monthlyEquivalent = billingPeriod === 'annual' ? '£3.33' : '£3.99';
   const annualTotal = '£39.99';
+  const trialNoteText =
+    billingPeriod === 'annual'
+      ? `14 days free — then ${annualTotal}/year. Cancel anytime.`
+      : '14 days free — then £3.99/month. Cancel anytime.';
 
   return (
     <>
@@ -305,7 +309,7 @@ export default function PricingPage() {
                   >
                     {isRedirecting ? 'Redirecting…' : 'Start 14-day free trial'}
                   </button>
-                  <p className={styles.trialNote}>14 days free — then £3.99/month. Cancel anytime.</p>
+                  <p className={styles.trialNote}>{trialNoteText}</p>
                   {!user && (
                     <p className={styles.ctaNote}>You&rsquo;ll need to sign in first.</p>
                   )}

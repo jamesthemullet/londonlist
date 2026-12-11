@@ -1,9 +1,9 @@
 import { FREE_LIST_LIMIT, FREE_ITEM_LIMIT } from './lib/plan-limits';
 import { findUserByUsername } from './lib/find-user-by-username';
+import { isOwnedBy, assertOwned } from './lib/ownership';
+import { toUniquePlaces } from './lib/to-unique-places';
 
-export function isOwnedBy(doc: unknown, userId: number): boolean {
-  return ((doc as { user?: { id: number } | null } | null)?.user?.id) === userId;
-}
+export { isOwnedBy };
 
 export function requireUser(context: { state?: { user?: unknown } }) {
   const user = context.state?.user as { id: number } | undefined;
@@ -67,6 +67,7 @@ export default {
           name: String!
           isPublic: Boolean!
           viewCount: Int
+          copyCount: Int
           description: String
           itemCount: Int
           completedCount: Int
@@ -143,31 +144,16 @@ export default {
                 limit: AREA_CAP * 3,
               });
 
-              const seen = new Set<string>();
-              const places: Array<{
-                osm_id: string;
-                name: string;
-                category: string | null;
-                area: string | null;
-                lat: number | null;
-                lng: number | null;
-              }> = [];
+              const places = items.map((item) => ({
+                osm_id: item.osm_id,
+                name: item.name,
+                category: item.category ?? null,
+                area: item.area ?? null,
+                lat: item.lat ?? null,
+                lng: item.lng ?? null,
+              }));
 
-              for (const item of items) {
-                if (seen.has(item.osm_id)) continue;
-                seen.add(item.osm_id);
-                places.push({
-                  osm_id: item.osm_id,
-                  name: item.name,
-                  category: item.category ?? null,
-                  area: item.area ?? null,
-                  lat: item.lat ?? null,
-                  lng: item.lng ?? null,
-                });
-                if (places.length >= AREA_CAP) break;
-              }
-
-              return places;
+              return toUniquePlaces(places, AREA_CAP);
             },
           },
           relatedPlaces: {
@@ -190,23 +176,15 @@ export default {
                 sort: 'createdAt:desc',
               });
 
-              const seen = new Set<string>();
-              const results: { osm_id: string; name: string; category: string | null; lat: number | null; lng: number | null }[] = [];
-              for (const item of candidates) {
-                if (!seen.has(item.osm_id)) {
-                  seen.add(item.osm_id);
-                  results.push({
-                    osm_id: item.osm_id,
-                    name: item.name,
-                    category: item.category ?? null,
-                    lat: item.lat ?? null,
-                    lng: item.lng ?? null,
-                  });
-                  if (results.length >= cap) break;
-                }
-              }
+              const results = candidates.map((item) => ({
+                osm_id: item.osm_id,
+                name: item.name,
+                category: item.category ?? null,
+                lat: item.lat ?? null,
+                lng: item.lng ?? null,
+              }));
 
-              return results;
+              return toUniquePlaces(results, cap);
             },
           },
           allPlaces: {
@@ -219,24 +197,16 @@ export default {
                 limit: cap * 3,
               });
 
-              const seen = new Set<string>();
-              const places: { osm_id: string; name: string; category: string | null; area: string | null; lat: number | null; lng: number | null }[] = [];
+              const places = items.map((item) => ({
+                osm_id: item.osm_id,
+                name: item.name,
+                category: item.category ?? null,
+                area: item.area ?? null,
+                lat: item.lat ?? null,
+                lng: item.lng ?? null,
+              }));
 
-              for (const item of items) {
-                if (seen.has(item.osm_id)) continue;
-                seen.add(item.osm_id);
-                places.push({
-                  osm_id: item.osm_id,
-                  name: item.name,
-                  category: item.category ?? null,
-                  area: item.area ?? null,
-                  lat: item.lat ?? null,
-                  lng: item.lng ?? null,
-                });
-                if (places.length >= cap) break;
-              }
-
-              return places;
+              return toUniquePlaces(places, cap);
             },
           },
           listItems: {
@@ -247,17 +217,16 @@ export default {
 
               if (listDocumentId) {
                 // Fetch items via the list relation to ensure correct scoping
-                const list = await strapi.documents('api::list.list').findOne({
-                  documentId: listDocumentId,
-                  populate: {
-                    user: true,
-                    list_items: { sort: 'createdAt:desc' },
-                  },
-                });
-
-                if (!list || !isOwnedBy(list, user.id)) {
-                  throw new Error('Forbidden access');
-                }
+                const list = assertOwned(
+                  await strapi.documents('api::list.list').findOne({
+                    documentId: listDocumentId,
+                    populate: {
+                      user: true,
+                      list_items: { sort: 'createdAt:desc' },
+                    },
+                  }),
+                  user.id,
+                );
 
                 return (list.list_items as unknown[]) ?? [];
               }
@@ -303,14 +272,13 @@ export default {
             async resolve(_parent, args, context) {
               const user = requireUser(context);
 
-              const existing = await strapi.documents('api::list-item.list-item').findOne({
-                documentId: args.documentId,
-                populate: ['user'],
-              });
-
-              if (!existing || !isOwnedBy(existing, user.id)) {
-                throw new Error('Forbidden access');
-              }
+              assertOwned(
+                await strapi.documents('api::list-item.list-item').findOne({
+                  documentId: args.documentId,
+                  populate: ['user'],
+                }),
+                user.id,
+              );
 
               const { completed, visitedAt, notes } = args.data ?? {};
               return strapi.documents('api::list-item.list-item').update({
@@ -323,14 +291,13 @@ export default {
             async resolve(_parent, args, context) {
               const user = requireUser(context);
 
-              const existing = await strapi.documents('api::list-item.list-item').findOne({
-                documentId: args.documentId,
-                populate: ['user'],
-              });
-
-              if (!existing || !isOwnedBy(existing, user.id)) {
-                throw new Error('Forbidden access');
-              }
+              assertOwned(
+                await strapi.documents('api::list-item.list-item').findOne({
+                  documentId: args.documentId,
+                  populate: ['user'],
+                }),
+                user.id,
+              );
 
               return strapi.documents('api::list-item.list-item').delete({
                 documentId: args.documentId,
@@ -344,13 +311,13 @@ export default {
               const { list: listDocumentId, ...itemData } = args.data;
 
               if (listDocumentId) {
-                const list = await strapi.documents('api::list.list').findOne({
-                  documentId: listDocumentId,
-                  populate: ['user'],
-                });
-                if (!list || !isOwnedBy(list, user.id)) {
-                  throw new Error('Forbidden access');
-                }
+                assertOwned(
+                  await strapi.documents('api::list.list').findOne({
+                    documentId: listDocumentId,
+                    populate: ['user'],
+                  }),
+                  user.id,
+                );
 
                 const fullUser = await strapi.db
                   .query('plugin::users-permissions.user')
@@ -393,14 +360,13 @@ export default {
             async resolve(_parent, args, context) {
               const user = requireUser(context);
 
-              const existing = await strapi.documents('api::list-setting.list-setting').findOne({
-                documentId: args.documentId,
-                populate: ['user'],
-              });
-
-              if (!existing || !isOwnedBy(existing, user.id)) {
-                throw new Error('Forbidden access');
-              }
+              assertOwned(
+                await strapi.documents('api::list-setting.list-setting').findOne({
+                  documentId: args.documentId,
+                  populate: ['user'],
+                }),
+                user.id,
+              );
 
               const { isPublic } = args.data ?? {};
               return strapi.documents('api::list-setting.list-setting').update({
@@ -454,14 +420,13 @@ export default {
             async resolve(_parent, args, context) {
               const user = requireUser(context);
 
-              const existing = await strapi.documents('api::list.list').findOne({
-                documentId: args.documentId,
-                populate: ['user'],
-              });
-
-              if (!existing || !isOwnedBy(existing, user.id)) {
-                throw new Error('Forbidden access');
-              }
+              assertOwned(
+                await strapi.documents('api::list.list').findOne({
+                  documentId: args.documentId,
+                  populate: ['user'],
+                }),
+                user.id,
+              );
 
               const updateData: Record<string, unknown> = {};
               if (args.name !== undefined) updateData.name = args.name;
@@ -478,14 +443,13 @@ export default {
             async resolve(_parent, args, context) {
               const user = requireUser(context);
 
-              const existing = await strapi.documents('api::list.list').findOne({
-                documentId: args.documentId,
-                populate: ['user'],
-              });
-
-              if (!existing || !isOwnedBy(existing, user.id)) {
-                throw new Error('Forbidden access');
-              }
+              assertOwned(
+                await strapi.documents('api::list.list').findOne({
+                  documentId: args.documentId,
+                  populate: ['user'],
+                }),
+                user.id,
+              );
 
               await strapi.db.query('api::list-item.list-item').deleteMany({
                 where: { list: { document_id: args.documentId } },
@@ -592,6 +556,11 @@ export default {
                   });
                 }),
               );
+
+              await strapi.documents('api::list.list').update({
+                documentId: args.sourceDocumentId,
+                data: { copyCount: ((sourceList as { copyCount?: number }).copyCount ?? 0) + 1 } as unknown as never,
+              });
 
               return {
                 ...newList,
