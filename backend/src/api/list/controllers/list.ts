@@ -1,9 +1,6 @@
 import { factories } from '@strapi/strapi';
 import { findUserByUsername } from '../../../lib/find-user-by-username';
-
-function isOwnedBy(doc: unknown, userId: number): boolean {
-  return ((doc as { user?: { id: number } | null } | null)?.user?.id) === userId;
-}
+import { isOwnedBy } from '../../../lib/ownership';
 
 export default factories.createCoreController('api::list.list', ({ strapi }) => ({
   async getAllPublicLists(ctx) {

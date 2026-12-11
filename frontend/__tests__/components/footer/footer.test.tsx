@@ -52,6 +52,11 @@ describe('Footer', () => {
     expect(screen.getByRole('link', { name: /pricing/i })).toHaveAttribute('href', '/pricing');
   });
 
+  it('renders the FAQ link', () => {
+    render(<Footer />);
+    expect(screen.getByRole('link', { name: /faq/i })).toHaveAttribute('href', '/faq');
+  });
+
   it('renders the Sign up free link', () => {
     render(<Footer />);
     expect(screen.getByRole('link', { name: /sign up free/i })).toHaveAttribute(

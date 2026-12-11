@@ -186,7 +186,7 @@
 }
 
 .copyButton {
-  background: #c724b1;
+  background: var(--brand);
   color: #fff;
   border: none;
   border-radius: 6px;
@@ -242,7 +242,7 @@
 
 .copyLimitUpgradeLink {
   font-size: 0.9rem;
-  color: #c724b1;
+  color: var(--brand);
   font-weight: 600;
   text-decoration: underline;
 }
@@ -354,7 +354,7 @@
 }
 
 .moreListCard:hover {
-  border-color: #c724b1;
+  border-color: var(--brand);
 }
 
 .moreListName {
@@ -394,7 +394,7 @@
 }
 
 .relatedExploreLink a {
-  color: #c724b1;
+  color: var(--brand);
   text-decoration: underline;
   font-weight: 500;
 }

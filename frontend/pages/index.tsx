@@ -14,6 +14,7 @@ import { buildOgImageUrl } from '../lib/og-image';
 import { safeJsonLd } from '../lib/json-ld';
 import { TEMPLATES } from '../lib/templates';
 import { API_URL, SITE_URL } from '../lib/site';
+import type { PublicList } from '../lib/public-list';
 import styles from './index.module.css';
 const OG_IMAGE = buildOgImageUrl({ title: 'London List — Your London Bucket List App' }, SITE_URL);
 
@@ -41,12 +42,6 @@ export function buildWebSiteJsonLd(siteUrl: string): object {
     ],
   };
 }
-
-type PublicList = {
-  documentId: string;
-  name: string;
-  username: string | null;
-};
 
 const FEATURES = [
   {
