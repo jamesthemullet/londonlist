@@ -204,6 +204,17 @@ const server = createServer((req, res) => {
     return;
   }
 
+  // The logged-out homepage fetches site-wide stats client-side after hydration. Without a
+  // handler here it 404s, and that console error races the homepage "no console errors" spec.
+  if (method === 'GET' && url.pathname === '/api/stats') {
+    sendJson(res, 200, {
+      publicListCount: FIXTURE_LISTS.filter((l) => l.isPublic).length,
+      placeCount: FIXTURE_PLACES.length,
+      userCount: new Set(FIXTURE_LISTS.map((l) => l.username)).size,
+    });
+    return;
+  }
+
   if (method === 'GET' && segments[0] === 'api' && segments[1] === 'lists' && segments[2] === 'public') {
     if (segments.length === 3) {
       handlePublicListsIndex(res);

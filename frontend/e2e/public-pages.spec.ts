@@ -25,6 +25,10 @@ test.describe('Homepage — logged-out view', () => {
 
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // The logged-out homepage fires client-side fetches after hydration (public lists, site
+    // stats). Wait for them to settle so a failing request is always caught, rather than only
+    // when it happens to resolve before the assertion below.
+    await page.waitForLoadState('networkidle');
 
     expect(errors).toEqual([]);
   });
