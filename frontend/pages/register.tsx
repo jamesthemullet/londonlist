@@ -10,6 +10,7 @@ import { useAppContext } from '../context/AppContext';
 import { useRedirectIfAuthed } from '../hooks/use-auth-redirect';
 import { buildOgImageUrl } from '../lib/og-image';
 import { SITE_URL } from '../lib/site';
+import { USER_FIELDS_FRAGMENT, type UserFields } from '../lib/user-fields';
 import styles from './register.module.css';
 
 const COPY_PUBLIC_LIST = gql`
@@ -24,13 +25,7 @@ const COPY_PUBLIC_LIST = gql`
 type RegisterMutationData = {
   register: {
     jwt: string;
-    user: {
-      id: string;
-      documentId: string;
-      username: string;
-      email: string;
-      isPro: boolean;
-    };
+    user: UserFields;
   };
 };
 
@@ -45,14 +40,11 @@ const REGISTER_MUTATION = gql`
     register(input: { username: $username, email: $email, password: $password }) {
       jwt
       user {
-        id
-        documentId
-        username
-        email
-        isPro
+        ...UserFields
       }
     }
   }
+  ${USER_FIELDS_FRAGMENT}
 `;
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,20}$/;

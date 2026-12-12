@@ -2,14 +2,9 @@ import { gql } from '@apollo/client';
 import Cookie from 'js-cookie';
 import { type ReactNode, createContext, useContext, useEffect, useState } from 'react';
 import { client } from '../pages/_app';
+import { USER_FIELDS_FRAGMENT, type UserFields } from '../lib/user-fields';
 
-type User = {
-  id: string;
-  documentId: string;
-  email: string;
-  username: string;
-  isPro: boolean;
-};
+type User = UserFields;
 
 type AppContextValue = {
   user: User | null;
@@ -61,13 +56,10 @@ const getUser = async () => {
     query: gql`
       query {
         me {
-          id
-          documentId
-          email
-          username
-          isPro
+          ...UserFields
         }
       }
+      ${USER_FIELDS_FRAGMENT}
     `,
     context: {
       headers: {
