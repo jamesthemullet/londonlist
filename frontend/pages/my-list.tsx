@@ -259,14 +259,10 @@ export default function MyListPage() {
     }
   }, [listsLoading, lists.length, initialized, user, createList]);
 
-  useEffect(() => {
-    if (lists.length > 0 && !activeListId) {
-      setActiveListId(lists[0].documentId);
-    }
-    if (activeListId && lists.length > 0 && !lists.find((l) => l.documentId === activeListId)) {
-      setActiveListId(lists[0].documentId);
-    }
-  }, [lists, activeListId]);
+  const resolvedActiveListId =
+    activeListId && lists.some((l) => l.documentId === activeListId)
+      ? activeListId
+      : lists[0]?.documentId ?? null;
 
   useEffect(() => {
     if (isCreatingNew) newListInputRef.current?.focus();
@@ -276,7 +272,7 @@ export default function MyListPage() {
     if (isRenaming) renameInputRef.current?.focus();
   }, [isRenaming]);
 
-  const activeList = lists.find((l) => l.documentId === activeListId) ?? null;
+  const activeList = lists.find((l) => l.documentId === resolvedActiveListId) ?? null;
   const isAtListLimit = !user?.isPro && lists.length >= freeListLimit;
   const isNearListLimit = !user?.isPro && lists.length > 0 && lists.length === freeListLimit - 1;
   const activeItemCount = activeList?.itemCount ?? 0;
@@ -658,8 +654,8 @@ export default function MyListPage() {
               id={`tab-${list.documentId}`}
               type="button"
               role="tab"
-              aria-selected={list.documentId === activeListId}
-              className={list.documentId === activeListId ? styles.tabActive : styles.tab}
+              aria-selected={list.documentId === resolvedActiveListId}
+              className={list.documentId === resolvedActiveListId ? styles.tabActive : styles.tab}
               onClick={() => {
                 setActiveListId(list.documentId);
                 setIsRenaming(false);
@@ -732,7 +728,7 @@ export default function MyListPage() {
         )}
 
         {activeList && (
-          <div role="tabpanel" aria-labelledby={`tab-${activeListId}`}>
+          <div role="tabpanel" aria-labelledby={`tab-${resolvedActiveListId}`}>
             <MyList
               listId={activeList.documentId}
               listName={activeList.name}
