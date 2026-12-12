@@ -79,7 +79,6 @@ export default function RegisterRoute() {
       variables: { username, email, password },
     });
     if (data?.register.user) {
-      setUser(data.register.user);
       const jwt = data.register.jwt;
       Cookie.set('token', jwt, {
         secure: process.env.NODE_ENV === 'production',
@@ -101,6 +100,10 @@ export default function RegisterRoute() {
         }
       }
 
+      // Set the user only after the copy attempt: setting it earlier lets useRedirectIfAuthed
+      // navigate to /my-list while the copy is still in flight, so the copied list could be
+      // missing when My List first loads.
+      setUser(data.register.user);
       router.push('/my-list');
     }
   };

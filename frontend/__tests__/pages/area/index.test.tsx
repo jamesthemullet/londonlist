@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import AreaIndexPage, { buildAreaIndexJsonLd } from '../../../pages/area/index';
+import AreaIndexPage, { buildAreaIndexBreadcrumbJsonLd, buildAreaIndexJsonLd } from '../../../pages/area/index';
 
 jest.mock('../../../context/AppContext', () => ({
   useAppContext: jest.fn(),
@@ -72,6 +72,27 @@ describe('buildAreaIndexJsonLd', () => {
   it('uses the provided siteUrl in the canonical URL', () => {
     const ld = buildAreaIndexJsonLd('https://example.com') as Record<string, unknown>;
     expect(ld.url).toBe('https://example.com/area');
+  });
+});
+
+describe('buildAreaIndexBreadcrumbJsonLd', () => {
+  const SITE = 'https://londonlist.vercel.app';
+
+  it('returns a BreadcrumbList', () => {
+    const ld = buildAreaIndexBreadcrumbJsonLd(SITE) as Record<string, unknown>;
+    expect(ld['@type']).toBe('BreadcrumbList');
+  });
+
+  it('has three items', () => {
+    const ld = buildAreaIndexBreadcrumbJsonLd(SITE) as { itemListElement: unknown[] };
+    expect(ld.itemListElement).toHaveLength(3);
+  });
+
+  it('third item is Browse by area pointing to /area', () => {
+    const ld = buildAreaIndexBreadcrumbJsonLd(SITE) as {
+      itemListElement: { position: number; name: string; item?: string }[];
+    };
+    expect(ld.itemListElement[2]).toEqual({ '@type': 'ListItem', position: 3, name: 'Browse by area', item: `${SITE}/area` });
   });
 });
 
