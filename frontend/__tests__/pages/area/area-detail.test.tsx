@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import AreaPage, { getServerSideProps } from '../../../pages/area/[area]';
+import AreaPage, { buildAreaBreadcrumbJsonLd, getServerSideProps } from '../../../pages/area/[area]';
 import type { Place } from '../../../pages/area/[area]';
 
 jest.mock('../../../context/AppContext', () => ({
@@ -261,6 +261,41 @@ describe('AreaPage — logged-out CTA banner', () => {
     mockUseAppContext.mockReturnValue({ user: null, initialized: false, setUser: jest.fn() });
     render(<AreaPage {...BLOOMSBURY_PROPS} places={[]} />);
     expect(screen.queryByRole('link', { name: /add it to your london list/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('buildAreaBreadcrumbJsonLd', () => {
+  const SITE = 'https://londonlist.vercel.app';
+
+  it('returns a BreadcrumbList', () => {
+    const ld = buildAreaBreadcrumbJsonLd('Bloomsbury', 'bloomsbury', SITE) as Record<string, unknown>;
+    expect(ld['@type']).toBe('BreadcrumbList');
+  });
+
+  it('has four items', () => {
+    const ld = buildAreaBreadcrumbJsonLd('Bloomsbury', 'bloomsbury', SITE) as { itemListElement: unknown[] };
+    expect(ld.itemListElement).toHaveLength(4);
+  });
+
+  it('first item is Home', () => {
+    const ld = buildAreaBreadcrumbJsonLd('Bloomsbury', 'bloomsbury', SITE) as {
+      itemListElement: { position: number; name: string; item?: string }[];
+    };
+    expect(ld.itemListElement[0]).toEqual({ '@type': 'ListItem', position: 1, name: 'Home', item: SITE });
+  });
+
+  it('third item is Browse by area', () => {
+    const ld = buildAreaBreadcrumbJsonLd('Bloomsbury', 'bloomsbury', SITE) as {
+      itemListElement: { position: number; name: string; item?: string }[];
+    };
+    expect(ld.itemListElement[2]).toEqual({ '@type': 'ListItem', position: 3, name: 'Browse by area', item: `${SITE}/area` });
+  });
+
+  it('fourth item is the area with its URL', () => {
+    const ld = buildAreaBreadcrumbJsonLd('Bloomsbury', 'bloomsbury', SITE) as {
+      itemListElement: { position: number; name: string; item?: string }[];
+    };
+    expect(ld.itemListElement[3]).toEqual({ '@type': 'ListItem', position: 4, name: 'Bloomsbury', item: `${SITE}/area/bloomsbury` });
   });
 });
 
