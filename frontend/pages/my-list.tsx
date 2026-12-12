@@ -278,6 +278,7 @@ export default function MyListPage() {
 
   const activeList = lists.find((l) => l.documentId === activeListId) ?? null;
   const isAtListLimit = !user?.isPro && lists.length >= freeListLimit;
+  const isNearListLimit = !user?.isPro && lists.length > 0 && lists.length === freeListLimit - 1;
   const activeItemCount = activeList?.itemCount ?? 0;
 
   const handleOpenNewList = () => {
@@ -637,6 +638,18 @@ export default function MyListPage() {
             </section>
           )}
         </div>
+
+        {isNearListLimit && (
+          <div className={styles.nearLimitBanner} role="status" aria-label="Approaching list limit">
+            <span className={styles.nearLimitText}>
+              You&rsquo;ve used {lists.length} of {freeListLimit} lists on the free plan — 1 slot remaining.{' '}
+              <Link href="/pricing" className={styles.nearLimitLink}>
+                Upgrade to Pro
+              </Link>{' '}
+              for unlimited lists.
+            </span>
+          </div>
+        )}
 
         <div className={styles.tabs} role="tablist" aria-label="Your lists">
           {lists.map((list) => (
