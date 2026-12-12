@@ -7,7 +7,7 @@ import { useAppContext } from "../../context/AppContext";
 import { AREA_META, decodeAreaSlug } from "../../lib/area-meta";
 import { buildOgImageUrl } from "../../lib/og-image";
 import { buildPlaceUrl } from "../../lib/place";
-import { safeJsonLd } from "../../lib/json-ld";
+import { safeJsonLd, schemaTypeForCategory } from "../../lib/json-ld";
 import { API_URL, SITE_URL } from "../../lib/site";
 import styles from "./area.module.css";
 
@@ -71,7 +71,7 @@ export function buildAreaPageJsonLd(
 		url: `${siteUrl}/area/${slug}`,
 		numberOfItems: places.length,
 		hasPart: places.slice(0, 20).map((p) => ({
-			"@type": "TouristAttraction",
+			"@type": schemaTypeForCategory(p.category),
 			name: p.name,
 			...(p.lat && p.lng
 				? {

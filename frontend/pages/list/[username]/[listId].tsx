@@ -10,7 +10,7 @@ import ShareButtons from '../../../components/share-buttons/share-buttons';
 import OpenInMapsButton from '../../../components/open-in-maps-button/open-in-maps-button';
 import { buildOgImageUrl } from '../../../lib/og-image';
 import { buildPlaceUrl } from '../../../lib/place';
-import { safeJsonLd } from '../../../lib/json-ld';
+import { safeJsonLd, schemaTypeForCategory } from '../../../lib/json-ld';
 import { API_URL, SITE_URL } from '../../../lib/site';
 import type { PublicList as PublicExploreList } from '../../../lib/public-list';
 import BookingLinks from '../../../components/booking-links/booking-links';
@@ -149,24 +149,6 @@ export function CopyListButton({ items, listName }: CopyListButtonProps) {
       )}
     </div>
   );
-}
-
-const SCHEMA_TYPE_MAP: Record<string, string> = {
-  museum: 'Museum',
-  restaurant: 'Restaurant',
-  cafe: 'CafeOrCoffeeShop',
-  bar: 'BarOrPub',
-  park: 'Park',
-  hotel: 'Hotel',
-  theatre: 'PerformingArtsTheater',
-  cinema: 'MovieTheater',
-  gallery: 'ArtGallery',
-  library: 'Library',
-};
-
-function schemaTypeForCategory(category: string | null): string {
-  if (!category) return 'TouristAttraction';
-  return SCHEMA_TYPE_MAP[category.toLowerCase()] ?? 'TouristAttraction';
 }
 
 export function buildOgDescription(listData: PublicListData): string {

@@ -6,7 +6,7 @@ import BookingLinks from '../../../components/booking-links/booking-links';
 import RelatedPlaces from '../../../components/related-places/related-places';
 import type { PublicPlace } from '../../../lib/place';
 import { buildOgImageUrl } from '../../../lib/og-image';
-import { safeJsonLd } from '../../../lib/json-ld';
+import { safeJsonLd, schemaTypeForCategory } from '../../../lib/json-ld';
 import { API_URL, SITE_URL } from '../../../lib/site';
 import styles from './[id].module.css';
 
@@ -49,7 +49,7 @@ export function buildBreadcrumbJsonLd(placeName: string, siteUrl: string): objec
 export function buildPlaceJsonLd(place: PublicPlace, siteUrl: string): object {
   const jsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
-    '@type': 'TouristAttraction',
+    '@type': schemaTypeForCategory(place.category),
     name: place.name,
     url: `${siteUrl}/place/${place.osm_id}`,
     containedInPlace: {
