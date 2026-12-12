@@ -91,6 +91,11 @@ type Props = {
 
 export default function PlaceSearch({ label, listId, itemCount, isPro, freeItemLimit = 20, onLimitReached }: Props) {
   const isAtItemLimit = !isPro && itemCount !== undefined && itemCount >= freeItemLimit;
+  const isNearItemLimit =
+    !isPro &&
+    itemCount !== undefined &&
+    itemCount >= Math.ceil(freeItemLimit * 0.75) &&
+    !isAtItemLimit;
   const authHeader = useAuthHeader();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<PhotonFeature[]>([]);
@@ -220,9 +225,17 @@ export default function PlaceSearch({ label, listId, itemCount, isPro, freeItemL
   return (
     <search className={`${styles.container} ${label ? styles.prominent : ''}`}>
       {!isPro && itemCount !== undefined && (
-        <p className={styles.itemCounter}>
-          {itemCount}/{freeItemLimit} places on free plan
-        </p>
+        isNearItemLimit ? (
+          <p className={styles.itemCounterWarning} role="status">
+            {itemCount}/{freeItemLimit} places used — {freeItemLimit - itemCount} remaining on free plan.{' '}
+            <Link href="/pricing" className={styles.upgradeLink}>Upgrade to Pro</Link>
+            {' '}for unlimited places.
+          </p>
+        ) : (
+          <p className={styles.itemCounter}>
+            {itemCount}/{freeItemLimit} places on free plan
+          </p>
+        )
       )}
       <label htmlFor="place-search-input" className={label ? styles.labelTab : styles.srOnly}>
         {label ?? 'Search for a place in London'}
