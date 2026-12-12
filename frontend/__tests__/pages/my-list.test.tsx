@@ -956,25 +956,27 @@ describe('MyListPage — view counts', () => {
     expect(within(shareSection).queryByText(/\bviews\b/)).not.toBeInTheDocument();
   });
 
-  it('shows an upgrade prompt instead of view count for free users with a public list', () => {
+  it('shows an upgrade prompt in the share section for free users with a public list', () => {
     setupMutations();
     mockUseQuery.mockReturnValue({ loading: false, data: { myLists: PUBLIC_LIST } });
     mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
 
     render(<MyListPage />);
 
-    expect(screen.getByRole('link', { name: 'Upgrade to Pro' })).toBeInTheDocument();
-    expect(screen.getByText(/to see how many times your list has been viewed/)).toBeInTheDocument();
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).getByRole('link', { name: 'Upgrade to Pro' })).toBeInTheDocument();
+    expect(within(shareSection).getByText(/to see how many times your list has been viewed/)).toBeInTheDocument();
   });
 
-  it('upgrade prompt links to /pricing', () => {
+  it('upgrade prompt in share section links to /pricing', () => {
     setupMutations();
     mockUseQuery.mockReturnValue({ loading: false, data: { myLists: PUBLIC_LIST } });
     mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
 
     render(<MyListPage />);
 
-    expect(screen.getByRole('link', { name: 'Upgrade to Pro' })).toHaveAttribute('href', '/pricing');
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).getByRole('link', { name: 'Upgrade to Pro' })).toHaveAttribute('href', '/pricing');
   });
 
   it('does not show view count or upgrade prompt for private lists', () => {
@@ -988,14 +990,15 @@ describe('MyListPage — view counts', () => {
     expect(screen.queryByRole('link', { name: 'Upgrade to Pro' })).not.toBeInTheDocument();
   });
 
-  it('does not show the raw view count number for free users', () => {
+  it('does not show the per-list view count in the share section for free users', () => {
     setupMutations();
     mockUseQuery.mockReturnValue({ loading: false, data: { myLists: PUBLIC_LIST } });
     mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
 
     render(<MyListPage />);
 
-    expect(screen.queryByText('42')).not.toBeInTheDocument();
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).queryByText('42')).not.toBeInTheDocument();
   });
 });
 
@@ -1068,10 +1071,52 @@ describe('MyListPage — Pro analytics stats card', () => {
     expect(screen.queryByRole('complementary', { name: 'List analytics' })).not.toBeInTheDocument();
   });
 
-  it('shows upgrade teaser for free users with a public list', () => {
+  it('shows aggregate view count teaser for free users when lists have been viewed', () => {
     setupMutations();
     mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
     mockUseQuery.mockReturnValue({ loading: false, data: { myLists: ONE_PUBLIC } });
+
+    render(<MyListPage />);
+
+    const statsCard = screen.getByRole('complementary', { name: 'List analytics' });
+    expect(within(statsCard).getByText('42')).toBeInTheDocument();
+    expect(within(statsCard).getByText(/times in total/)).toBeInTheDocument();
+    expect(within(statsCard).getByRole('link', { name: 'Upgrade to Pro' })).toBeInTheDocument();
+  });
+
+  it('view count teaser upgrade link points to /pricing', () => {
+    setupMutations();
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: ONE_PUBLIC } });
+
+    render(<MyListPage />);
+
+    const statsCard = screen.getByRole('complementary', { name: 'List analytics' });
+    expect(within(statsCard).getByRole('link', { name: 'Upgrade to Pro' })).toHaveAttribute('href', '/pricing');
+  });
+
+  it('shows singular "time" for free user when total views is 1', () => {
+    setupMutations();
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+    mockUseQuery.mockReturnValue({
+      loading: false,
+      data: { myLists: [{ documentId: 'list-1', name: 'Hidden Pubs', isPublic: true, viewCount: 1, itemCount: 2, completedCount: 0 }] },
+    });
+
+    render(<MyListPage />);
+
+    const statsCard = screen.getByRole('complementary', { name: 'List analytics' });
+    expect(within(statsCard).getByText(/\btime\b/)).toBeInTheDocument();
+    expect(within(statsCard).queryByText(/\btimes\b/)).not.toBeInTheDocument();
+  });
+
+  it('shows generic upgrade message for free users when lists have zero views', () => {
+    setupMutations();
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+    mockUseQuery.mockReturnValue({
+      loading: false,
+      data: { myLists: [{ documentId: 'list-1', name: 'Hidden Pubs', isPublic: true, viewCount: 0, itemCount: 2, completedCount: 0 }] },
+    });
 
     render(<MyListPage />);
 
@@ -1079,12 +1124,16 @@ describe('MyListPage — Pro analytics stats card', () => {
     expect(
       within(statsCard).getByRole('link', { name: 'Upgrade to Pro to unlock list analytics' }),
     ).toBeInTheDocument();
+    expect(within(statsCard).queryByText(/times in total/)).not.toBeInTheDocument();
   });
 
-  it('upgrade teaser links to /pricing', () => {
+  it('generic upgrade message links to /pricing', () => {
     setupMutations();
     mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
-    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: ONE_PUBLIC } });
+    mockUseQuery.mockReturnValue({
+      loading: false,
+      data: { myLists: [{ documentId: 'list-1', name: 'Hidden Pubs', isPublic: true, viewCount: 0, itemCount: 2, completedCount: 0 }] },
+    });
 
     render(<MyListPage />);
 
@@ -1092,6 +1141,26 @@ describe('MyListPage — Pro analytics stats card', () => {
     expect(
       within(statsCard).getByRole('link', { name: 'Upgrade to Pro to unlock list analytics' }),
     ).toHaveAttribute('href', '/pricing');
+  });
+
+  it('shows plural "lists" label when free user has multiple public lists with views', () => {
+    setupMutations();
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+    mockUseQuery.mockReturnValue({
+      loading: false,
+      data: {
+        myLists: [
+          { documentId: 'list-1', name: 'Hidden Pubs', isPublic: true, viewCount: 30, itemCount: 2, completedCount: 0 },
+          { documentId: 'list-2', name: 'Museums', isPublic: true, viewCount: 15, itemCount: 3, completedCount: 1 },
+        ],
+      },
+    });
+
+    render(<MyListPage />);
+
+    const statsCard = screen.getByRole('complementary', { name: 'List analytics' });
+    expect(within(statsCard).getByText('45')).toBeInTheDocument();
+    expect(within(statsCard).getByText(/Your public lists have been viewed/)).toBeInTheDocument();
   });
 
   it('does not render the stats card for free users with no public lists', () => {
@@ -1102,17 +1171,6 @@ describe('MyListPage — Pro analytics stats card', () => {
     render(<MyListPage />);
 
     expect(screen.queryByRole('complementary', { name: 'List analytics' })).not.toBeInTheDocument();
-  });
-
-  it('does not show raw view count numbers in the teaser for free users', () => {
-    setupMutations();
-    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
-    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: ONE_PUBLIC } });
-
-    render(<MyListPage />);
-
-    const statsCard = screen.getByRole('complementary', { name: 'List analytics' });
-    expect(within(statsCard).queryByText('42')).not.toBeInTheDocument();
   });
 
   it('shows "Places saved" stat for Pro users with items', () => {
@@ -1180,6 +1238,105 @@ describe('MyListPage — Pro analytics stats card', () => {
     expect(within(statsCard).queryByText('Places saved')).not.toBeInTheDocument();
     expect(within(statsCard).queryByText('Completed')).not.toBeInTheDocument();
     expect(within(statsCard).getByText('Total views')).toBeInTheDocument();
+  });
+});
+
+describe('MyListPage — copy counts', () => {
+  const LIST_WITH_COPIES = [
+    { documentId: 'list-pub', name: 'My Public List', isPublic: true, viewCount: 42, copyCount: 3 },
+  ];
+  const LIST_NO_COPIES = [
+    { documentId: 'list-pub', name: 'My Public List', isPublic: true, viewCount: 42, copyCount: 0 },
+  ];
+
+  it('shows copy count for Pro users when > 0', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LIST_WITH_COPIES } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_PRO_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).getByText('3')).toBeInTheDocument();
+    expect(within(shareSection).getByText(/copies/)).toBeInTheDocument();
+  });
+
+  it('uses singular "copy" when copy count is 1', () => {
+    setupMutations();
+    const LIST_ONE_COPY = [
+      { documentId: 'list-pub', name: 'My Public List', isPublic: true, viewCount: 42, copyCount: 1 },
+    ];
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LIST_ONE_COPY } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_PRO_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).getByText(/\bcopy\b/)).toBeInTheDocument();
+    expect(within(shareSection).queryByText(/\bcopies\b/)).not.toBeInTheDocument();
+  });
+
+  it('does not show copy count for Pro users when 0', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LIST_NO_COPIES } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_PRO_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).queryByText(/copies?/)).not.toBeInTheDocument();
+  });
+
+  it('shows copy count for free users when > 0', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LIST_WITH_COPIES } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).getByText('3')).toBeInTheDocument();
+    expect(within(shareSection).getByText(/people copied/)).toBeInTheDocument();
+  });
+
+  it('does not show copy count for free users when 0', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LIST_NO_COPIES } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    expect(screen.queryByText(/people copied/)).not.toBeInTheDocument();
+  });
+
+  it('shows "Times copied" stat in ProStatsCard when total copies > 0', () => {
+    setupMutations();
+    const LISTS_WITH_COPIES = [
+      { documentId: 'list-1', name: 'Hidden Pubs', isPublic: true, viewCount: 52, itemCount: 8, completedCount: 4, copyCount: 5 },
+      { documentId: 'list-2', name: 'Museum Trail', isPublic: true, viewCount: 35, itemCount: 5, completedCount: 5, copyCount: 2 },
+    ];
+    mockUseAppContext.mockReturnValue({ user: MOCK_PRO_USER, initialized: true });
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LISTS_WITH_COPIES } });
+
+    render(<MyListPage />);
+
+    const statsCard = screen.getByRole('complementary', { name: 'List analytics' });
+    expect(within(statsCard).getByText('Times copied')).toBeInTheDocument();
+    expect(within(statsCard).getByText('7')).toBeInTheDocument();
+  });
+
+  it('does not show "Times copied" in ProStatsCard when total copies are 0', () => {
+    setupMutations();
+    const LISTS_NO_COPIES = [
+      { documentId: 'list-1', name: 'Hidden Pubs', isPublic: true, viewCount: 52, itemCount: 8, completedCount: 4, copyCount: 0 },
+    ];
+    mockUseAppContext.mockReturnValue({ user: MOCK_PRO_USER, initialized: true });
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LISTS_NO_COPIES } });
+
+    render(<MyListPage />);
+
+    const statsCard = screen.getByRole('complementary', { name: 'List analytics' });
+    expect(within(statsCard).queryByText('Times copied')).not.toBeInTheDocument();
   });
 });
 

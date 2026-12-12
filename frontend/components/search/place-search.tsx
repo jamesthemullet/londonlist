@@ -8,6 +8,12 @@ import useDebounce from '../../hooks/use-debounce';
 import { getGraphQLErrorCode } from '../../lib/graphql-error';
 import styles from './place-search.module.css';
 
+const SUBMIT_CITY_INTEREST = gql`
+  mutation SubmitCityInterestFromSearch($city: String!) {
+    submitCityInterest(city: $city)
+  }
+`;
+
 type PhotonFeature = {
   type: 'Feature';
   geometry: { type: 'Point'; coordinates: [number, number] };
@@ -97,11 +103,13 @@ export default function PlaceSearch({ label, listId, itemCount, isPro, freeItemL
   const [searchError, setSearchError] = useState<string | null>(null);
   const [added, setAdded] = useState<Set<string>>(new Set());
   const [addError, setAddError] = useState<string | null>(null);
+  const [submitCityInterest] = useMutation<{ submitCityInterest: boolean }>(SUBMIT_CITY_INTEREST);
   type CreateListItemData = { createListItem: { documentId: string; name: string } | null };
   const [createListItem] = useMutation<CreateListItemData>(CREATE_LIST_ITEM);
 
   const debouncedQuery = useDebounce(query, 400);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: submitCityInterest from useMutation is a stable reference
   useEffect(() => {
     if (debouncedQuery.length < 3) {
       setResults([]);
@@ -130,6 +138,13 @@ export default function PlaceSearch({ label, listId, itemCount, isPro, freeItemL
           return true;
         });
         setResults(deduped);
+        if (deduped.length === 0) {
+          const token = Cookie.get('token');
+          submitCityInterest({
+            variables: { city: debouncedQuery },
+            context: token ? { headers: { Authorization: `Bearer ${token}` } } : {},
+          }).catch(() => {});
+        }
       })
       .catch((err) => {
         if (err?.name === 'AbortError') {

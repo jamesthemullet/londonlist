@@ -3,10 +3,11 @@ import { useMutation } from '@apollo/client/react';
 import Cookie from 'js-cookie';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import Loader from '../components/Loader';
 import { Button } from '../components/core/button/button';
 import { useAppContext } from '../context/AppContext';
+import { useRedirectIfAuthed } from '../hooks/use-auth-redirect';
 import { buildOgImageUrl } from '../lib/og-image';
 import { SITE_URL } from '../lib/site';
 import styles from './register.module.css';
@@ -64,11 +65,7 @@ export default function RegisterRoute() {
   const { user, initialized, setUser } = useAppContext();
   const router = useRouter();
 
-  useEffect(() => {
-    if (initialized && user) {
-      router.replace('/my-list');
-    }
-  }, [initialized, user, router]);
+  useRedirectIfAuthed(initialized, user, '/my-list');
 
   const [formData, setFormData] = useState({ username: '', email: '', password: '' });
   const [registerMutation, { loading, error }] = useMutation<
@@ -90,7 +87,6 @@ export default function RegisterRoute() {
       variables: { username, email, password },
     });
     if (data?.register.user) {
-      setUser(data.register.user);
       const jwt = data.register.jwt;
       Cookie.set('token', jwt, {
         secure: process.env.NODE_ENV === 'production',
@@ -112,6 +108,10 @@ export default function RegisterRoute() {
         }
       }
 
+      // Set the user only after the copy attempt: setting it earlier lets useRedirectIfAuthed
+      // navigate to /my-list while the copy is still in flight, so the copied list could be
+      // missing when My List first loads.
+      setUser(data.register.user);
       router.push('/my-list');
     }
   };

@@ -2,16 +2,17 @@ import { gql } from '@apollo/client';
 import { useMutation, useQuery } from '@apollo/client/react';
 import Head from 'next/head';
 import Link from 'next/link';
-import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 import ListVisibilityToggle from '../components/list-visibility-toggle/list-visibility-toggle';
 import MyList from '../components/my-list/my-list';
 import PlaceSearch from '../components/search/place-search';
 import ShareButtons from '../components/share-buttons/share-buttons';
 import UpgradeModal from '../components/upgrade-modal/upgrade-modal';
+import CityInterestPrompt from '../components/city-interest-prompt/city-interest-prompt';
 import WelcomeChecklist from '../components/welcome-checklist/welcome-checklist';
 import { useAppContext } from '../context/AppContext';
 import { useAuthHeader } from '../hooks/use-auth-header';
+import { useRequireAuth } from '../hooks/use-auth-redirect';
 import { usePlanLimits } from '../hooks/use-plan-limits';
 import { getGraphQLErrorCode } from '../lib/graphql-error';
 import { SITE_URL } from '../lib/site';
@@ -23,6 +24,7 @@ type List = {
   description?: string | null;
   isPublic: boolean;
   viewCount: number;
+  copyCount: number;
   itemCount: number;
   completedCount: number;
 };
@@ -38,6 +40,7 @@ const LIST_FIELDS_FRAGMENT = gql`
     description
     isPublic
     viewCount
+    copyCount
   }
 `;
 
@@ -85,6 +88,28 @@ function ProStatsCard({ lists, isPro }: { lists: List[]; isPro: boolean }) {
   if (isPro && !hasPublicLists && totalItems === 0) return null;
 
   if (!isPro) {
+    const totalViews = publicLists.reduce((sum, l) => sum + (l.viewCount ?? 0), 0);
+
+    if (totalViews > 0) {
+      const listWord = publicLists.length === 1 ? 'list' : 'lists';
+      const hasOrHave = publicLists.length === 1 ? 'has' : 'have';
+      return (
+        <aside className={styles.statsCard} aria-label="List analytics">
+          <p className={styles.statsLockedText}>
+            Your public {listWord} {hasOrHave} been viewed{' '}
+            <strong>{totalViews.toLocaleString()}</strong>{' '}
+            {totalViews === 1 ? 'time' : 'times'} in total.
+          </p>
+          <p className={styles.statsLockedText}>
+            <Link href="/pricing" className={styles.statsUpgradeLink}>
+              Upgrade to Pro
+            </Link>{' '}
+            to unlock per-list analytics and see your most-viewed list.
+          </p>
+        </aside>
+      );
+    }
+
     return (
       <aside className={styles.statsCard} aria-label="List analytics">
         <p className={styles.statsLockedText}>
@@ -100,6 +125,7 @@ function ProStatsCard({ lists, isPro }: { lists: List[]; isPro: boolean }) {
   const totalCompleted = lists.reduce((sum, l) => sum + (l.completedCount ?? 0), 0);
   const completionRate = totalItems > 0 ? Math.round((totalCompleted / totalItems) * 100) : 0;
   const totalViews = publicLists.reduce((sum, l) => sum + (l.viewCount ?? 0), 0);
+  const totalCopies = publicLists.reduce((sum, l) => sum + (l.copyCount ?? 0), 0);
   const topList =
     publicLists.length > 1
       ? publicLists.reduce((best, l) =>
@@ -145,6 +171,12 @@ function ProStatsCard({ lists, isPro }: { lists: List[]; isPro: boolean }) {
             </dd>
           </div>
         )}
+        {totalCopies > 0 && (
+          <div className={styles.statItem}>
+            <dt className={styles.statLabel}>Times copied</dt>
+            <dd className={styles.statValue}>{totalCopies.toLocaleString()}</dd>
+          </div>
+        )}
       </dl>
     </aside>
   );
@@ -152,7 +184,6 @@ function ProStatsCard({ lists, isPro }: { lists: List[]; isPro: boolean }) {
 
 export default function MyListPage() {
   const { user, initialized } = useAppContext();
-  const router = useRouter();
   const authHeader = useAuthHeader();
   const [activeListId, setActiveListId] = useState<string | null>(null);
   const hasAutoCreated = useRef(false);
@@ -172,11 +203,7 @@ export default function MyListPage() {
   const newListInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (initialized && user === null) {
-      router.push('/login');
-    }
-  }, [initialized, user, router]);
+  useRequireAuth(initialized, user, '/login');
 
   useEffect(() => {
     try {
@@ -517,14 +544,29 @@ export default function MyListPage() {
               <p className={styles.panelText}>
                 <span className={styles.viewCountNumber}>{activeList.viewCount ?? 0}</span>{' '}
                 {activeList.viewCount === 1 ? 'view' : 'views'}
+                {(activeList.copyCount ?? 0) > 0 && (
+                  <>
+                    {' · '}
+                    <span className={styles.viewCountNumber}>{activeList.copyCount}</span>{' '}
+                    {activeList.copyCount === 1 ? 'copy' : 'copies'}
+                  </>
+                )}
               </p>
             ) : (
-              <p className={styles.panelText}>
-                <Link href="/pricing" className={styles.inlineLink}>
-                  Upgrade to Pro
-                </Link>{' '}
-                to see how many times your list has been viewed.
-              </p>
+              <>
+                {(activeList.copyCount ?? 0) > 0 && (
+                  <p className={styles.panelText}>
+                    <span className={styles.viewCountNumber}>{activeList.copyCount}</span>{' '}
+                    {activeList.copyCount === 1 ? 'person copied' : 'people copied'} this list.
+                  </p>
+                )}
+                <p className={styles.panelText}>
+                  <Link href="/pricing" className={styles.inlineLink}>
+                    Upgrade to Pro
+                  </Link>{' '}
+                  to see how many times your list has been viewed.
+                </p>
+              </>
             )}
           </>
         ) : (
@@ -717,6 +759,7 @@ export default function MyListPage() {
                       onDismiss={handleChecklistDismiss}
                     />
                   )}
+                  <CityInterestPrompt />
                   <ProStatsCard lists={lists} isPro={isPro} />
                 </>
               }
