@@ -2,6 +2,7 @@ import { FREE_LIST_LIMIT, FREE_ITEM_LIMIT } from './lib/plan-limits';
 import { findUserByUsername } from './lib/find-user-by-username';
 import { isOwnedBy, assertOwned } from './lib/ownership';
 import { toUniquePlaces } from './lib/to-unique-places';
+import { throwLimitError } from './lib/limit-error';
 
 export { isOwnedBy };
 
@@ -329,11 +330,7 @@ export default {
                     fields: ['documentId'],
                   });
                   if (existingItems.length >= FREE_ITEM_LIMIT) {
-                    const err = new Error('Free plan item limit reached') as Error & {
-                      extensions?: Record<string, unknown>;
-                    };
-                    err.extensions = { code: 'FREE_ITEM_LIMIT_REACHED' };
-                    throw err;
+                    throwLimitError('Free plan item limit reached', 'FREE_ITEM_LIMIT_REACHED');
                   }
                 }
               }
@@ -388,11 +385,7 @@ export default {
               });
 
               if (!fullUser?.isPro && existingLists.length >= FREE_LIST_LIMIT) {
-                const err = new Error('Free plan limit reached') as Error & {
-                  extensions?: Record<string, unknown>;
-                };
-                err.extensions = { code: 'FREE_LIST_LIMIT_REACHED' };
-                throw err;
+                throwLimitError('Free plan limit reached', 'FREE_LIST_LIMIT_REACHED');
               }
 
               // On first list creation, migrate any pre-existing unassigned items into it. They are
@@ -510,11 +503,7 @@ export default {
               });
 
               if (!fullUser?.isPro && existingLists.length >= FREE_LIST_LIMIT) {
-                const err = new Error('Free plan list limit reached') as Error & {
-                  extensions?: Record<string, unknown>;
-                };
-                err.extensions = { code: 'FREE_LIST_LIMIT_REACHED' };
-                throw err;
+                throwLimitError('Free plan list limit reached', 'FREE_LIST_LIMIT_REACHED');
               }
 
               const typedSourceList = sourceList as typeof sourceList & {

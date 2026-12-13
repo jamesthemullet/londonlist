@@ -280,6 +280,63 @@ describe('MyListPage — free tier list limit', () => {
   });
 });
 
+describe('MyListPage — near-limit list nudge', () => {
+  it('shows the near-limit banner when a free user has 1 slot remaining (2/3)', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: TWO_LISTS } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const banner = screen.getByRole('status', { name: 'Approaching list limit' });
+    expect(banner).toBeInTheDocument();
+    expect(banner).toHaveTextContent(/2 of 3 lists on the free plan/);
+    expect(banner).toHaveTextContent(/1 slot remaining/);
+  });
+
+  it('shows an upgrade link in the near-limit banner', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: TWO_LISTS } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const banner = screen.getByRole('status', { name: 'Approaching list limit' });
+    const link = within(banner).getByRole('link', { name: 'Upgrade to Pro' });
+    expect(link).toHaveAttribute('href', '/pricing');
+  });
+
+  it('does not show the near-limit banner for free user with 1 of 3 lists', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: ONE_LIST } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    expect(screen.queryByRole('status', { name: 'Approaching list limit' })).not.toBeInTheDocument();
+  });
+
+  it('does not show the near-limit banner for a Pro user with 2 of 3 lists', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: TWO_LISTS } });
+    mockUseAppContext.mockReturnValue({ user: PRO_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    expect(screen.queryByRole('status', { name: 'Approaching list limit' })).not.toBeInTheDocument();
+  });
+
+  it('does not show the near-limit banner when a free user is already at the limit (3/3)', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: THREE_LISTS } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    expect(screen.queryByRole('status', { name: 'Approaching list limit' })).not.toBeInTheDocument();
+  });
+});
+
 describe('MyListPage — inline new list creation', () => {
   it('shows the inline form when "+ New list" is clicked', () => {
     setupMutations();

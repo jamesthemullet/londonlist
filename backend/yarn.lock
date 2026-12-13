@@ -1617,7 +1617,7 @@
     tslib "^2.4.0"
     value-or-promise "^1.0.12"
 
-"@graphql-tools/utils@>=12.0.1", "@graphql-tools/utils@^10.0.13", "@graphql-tools/utils@^12.0.4", "@graphql-tools/utils@^12.1.0", "@graphql-tools/utils@^9.2.1":
+"@graphql-tools/utils@>=12.0.1", "@graphql-tools/utils@^10.0.13", "@graphql-tools/utils@^12.1.0", "@graphql-tools/utils@^9.2.1":
   version "13.2.3"
   resolved "https://registry.yarnpkg.com/@graphql-tools/utils/-/utils-13.2.3.tgz#0c1a353c629ecbeeab1ece70eecd8cdbbe1bb28a"
   integrity sha512-QVM62avswur/KjQufsP2XMHw0JxIP60HK0vYOt9XMNzmhyO+QCwuutolivh5LE847blodInrfpIiwkVE4/tigw==
@@ -3746,25 +3746,25 @@
   resolved "https://registry.yarnpkg.com/@standard-schema/spec/-/spec-1.1.0.tgz#a79b55dbaf8604812f52d140b2c9ab41bc150bb8"
   integrity sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==
 
-"@strapi/admin@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/admin/-/admin-5.65.0.tgz#b684db59901527a0caa33e9b7379acf7c3d41a12"
-  integrity sha512-MlG3zgGaVzccV4Tj0KSDw2f7nUrx9sw5Moww+efAQ6ZdvTy+Vz3QpJCs9YrkoHWSorpewqXzATWMmOtdcXg9tQ==
+"@strapi/admin@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/admin/-/admin-5.66.0.tgz#504691c01eac44688572412ce87d26120309fabb"
+  integrity sha512-NHIOsn0gBvP41h9fLfMFrpfQONv3AkBW5M0e4wLQmGoesQxXPVBiQ4j7XKT55c2LUc2hclQQOwp5/g7GnoMvRQ==
   dependencies:
     "@casl/ability" "6.7.5"
     "@internationalized/date" "3.12.1"
     "@radix-ui/react-context" "1.0.1"
     "@radix-ui/react-toolbar" "1.1.19"
     "@reduxjs/toolkit" "1.9.7"
-    "@strapi/design-system" "2.3.1"
-    "@strapi/icons" "2.3.1"
-    "@strapi/permissions" "5.65.0"
-    "@strapi/types" "5.65.0"
-    "@strapi/typescript-utils" "5.65.0"
-    "@strapi/utils" "5.65.0"
-    "@testing-library/dom" "10.4.1"
-    "@testing-library/react" "16.3.2"
-    "@testing-library/user-event" "14.6.1"
+    "@strapi/design-system" "2.5.0"
+    "@strapi/icons" "2.5.0"
+    "@strapi/permissions" "5.66.0"
+    "@strapi/types" "5.66.0"
+    "@strapi/typescript-utils" "5.66.0"
+    "@strapi/utils" "5.66.0"
+    "@testing-library/dom" "10.4.2"
+    "@testing-library/react" "16.3.3"
+    "@testing-library/user-event" "14.6.8"
     axios "1.20.0"
     bcryptjs "2.4.3"
     boxen "5.1.2"
@@ -3812,12 +3812,12 @@
     yup "0.32.9"
     zod "4.6.7"
 
-"@strapi/cloud-cli@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/cloud-cli/-/cloud-cli-5.65.0.tgz#9d23bf659d0c1b279c4b90e8832f978c7080b98a"
-  integrity sha512-fibemovNdAhYbXtpcVkpxXY/tWSjlPMRVtWagtVGlECF69GV5Nir0NTtfd6g0z0xHO/1mr2FbnWL63aYUXn+fw==
+"@strapi/cloud-cli@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/cloud-cli/-/cloud-cli-5.66.0.tgz#efd878c0988d53c23c14bf6888d913fb340f4a67"
+  integrity sha512-oe7ut/N15Ji7j+m8l7V3rdFrZPfMHPIvU6nUp6B66m4hXLCLnoDOitxVWKuZd3Hj/Ge6V6t5dQslhNU4uviCOA==
   dependencies:
-    "@strapi/utils" "5.65.0"
+    "@strapi/utils" "5.66.0"
     axios "1.20.0"
     boxen "5.1.2"
     chalk "4.1.2"
@@ -3830,7 +3830,7 @@
     jsonwebtoken "9.0.3"
     jwks-rsa "3.1.0"
     lodash "4.18.1"
-    minimatch "11.0.1"
+    minimatch "11.0.8"
     open "11.0.4"
     ora "5.4.1"
     pkg-up "3.1.0"
@@ -3838,10 +3838,10 @@
     xdg-app-paths "8.3.0"
     yup "0.32.9"
 
-"@strapi/content-manager@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/content-manager/-/content-manager-5.65.0.tgz#d602f3d9e5a90f9fc912e48bd7ba20e1bafebbba"
-  integrity sha512-JNHCZqXrHxgA89YE0o7UDAl6V/LXbqID96Ga3FgL/oZ3GiohRoUh+6AwUue+05OAK1ACHRnqjOKy0EyWtBdZ7A==
+"@strapi/content-manager@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/content-manager/-/content-manager-5.66.0.tgz#3a82f29c93f47c4e7d46c1f87c29a9ffb943e4bf"
+  integrity sha512-brFRwL+xE1vM9MpWk/4bInRGsOjVq0P8vWjfRLPVMN/HZ4h+TpfJElCAb+y3ol7x9a+hJDS9itttqX+QZmNJQw==
   dependencies:
     "@casl/ability" "6.7.5"
     "@dnd-kit/core" "6.3.1"
@@ -3850,13 +3850,13 @@
     "@radix-ui/react-toolbar" "1.1.19"
     "@reduxjs/toolkit" "1.9.7"
     "@sindresorhus/slugify" "1.1.0"
-    "@strapi/design-system" "2.3.1"
-    "@strapi/icons" "2.3.1"
-    "@strapi/types" "5.65.0"
-    "@strapi/utils" "5.65.0"
+    "@strapi/design-system" "2.5.0"
+    "@strapi/icons" "2.5.0"
+    "@strapi/types" "5.66.0"
+    "@strapi/utils" "5.66.0"
     codemirror5 "npm:codemirror@^5.65.11"
     date-fns "2.30.0"
-    dompurify "3.4.17"
+    dompurify "3.5.0"
     fractional-indexing "3.2.0"
     highlight.js "^10.4.1"
     immer "9.0.21"
@@ -3887,17 +3887,17 @@
     yup "0.32.9"
     zod "4.6.7"
 
-"@strapi/content-releases@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/content-releases/-/content-releases-5.65.0.tgz#d98433b82d2eb0860e79b38e0af58b4b9bc2785a"
-  integrity sha512-271QL6cUhWo/m9S5ve7ckKUZjMFa1UkD6BqX3z/Y22U8gDhILicQYvRxryKsrBYLIDYZ7ka5QUsnuLMsh9R1NQ==
+"@strapi/content-releases@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/content-releases/-/content-releases-5.66.0.tgz#600cf3a934d85ba040cf96af958e6b1e4fa16bd5"
+  integrity sha512-bmsJq2uuftkL7eebXIizWV4vjhn97HyGwLQBw5z8rbCZDLSD7aPIS9ol2Ub3da+3OnUod9GNCkpEujFV3gugBQ==
   dependencies:
     "@reduxjs/toolkit" "1.9.7"
-    "@strapi/database" "5.65.0"
-    "@strapi/design-system" "2.3.1"
-    "@strapi/icons" "2.3.1"
-    "@strapi/types" "5.65.0"
-    "@strapi/utils" "5.65.0"
+    "@strapi/database" "5.66.0"
+    "@strapi/design-system" "2.5.0"
+    "@strapi/icons" "2.5.0"
+    "@strapi/types" "5.66.0"
+    "@strapi/utils" "5.66.0"
     date-fns "2.30.0"
     date-fns-tz "2.0.1"
     formik "2.4.9"
@@ -3907,10 +3907,10 @@
     react-redux "8.1.3"
     yup "0.32.9"
 
-"@strapi/content-type-builder@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/content-type-builder/-/content-type-builder-5.65.0.tgz#d0056ab6fe3da669f2b19619c68b2bc8cb61eda2"
-  integrity sha512-l7y7X91rxiBxcr/Qqq722/HNKlK7Tvv7BTNHkC0wYGYvhPduPuHDzzB0VR5LQOQNNTTHZ8uM6A8ji2G1mvnWNw==
+"@strapi/content-type-builder@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/content-type-builder/-/content-type-builder-5.66.0.tgz#6cee8bdea56b33232b11f9d25fcf2893f82e1a7e"
+  integrity sha512-pFle+poRDBDfHAnYhmo1A2az3ovg+dA2QJKHIjWMAE/JYY2NoTHdBWHWmyeoejh2eCbg2EK9KIB77Sq/cOJ/3w==
   dependencies:
     "@ai-sdk/react" "3.0.280"
     "@dnd-kit/core" "6.3.1"
@@ -3919,10 +3919,10 @@
     "@dnd-kit/utilities" "3.2.2"
     "@reduxjs/toolkit" "1.9.7"
     "@sindresorhus/slugify" "1.1.0"
-    "@strapi/design-system" "2.3.1"
-    "@strapi/generators" "5.65.0"
-    "@strapi/icons" "2.3.1"
-    "@strapi/utils" "5.65.0"
+    "@strapi/design-system" "2.5.0"
+    "@strapi/generators" "5.66.0"
+    "@strapi/icons" "2.5.0"
+    "@strapi/utils" "5.66.0"
     ai "6.0.277"
     date-fns "2.30.0"
     fs-extra "11.3.4"
@@ -3939,10 +3939,10 @@
     yup "0.32.9"
     zod "4.6.7"
 
-"@strapi/core@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/core/-/core-5.65.0.tgz#15cb83ee275e11304e13a41bfd5914b626c7ef49"
-  integrity sha512-JRC5aFMrhCpPzLTZ4QE7YKAErDoEZrCBU2dsBphW19Jv6IpaLM10RdEsfqI4DZ3Jx5jVLs2A3k1H7S0qzZPTOw==
+"@strapi/core@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/core/-/core-5.66.0.tgz#644dfde205f73f5d23adf56e8d6abad7223525c9"
+  integrity sha512-ta2RR1mACvVI5DTx1wx5r+8hxrDS7+PJxut4H+5i9LdZhSqhh9hwkXQxk3DhRMJtQxs8XspT9z4zMJuqycHsDw==
   dependencies:
     "@casl/ability" "6.7.5"
     "@koa/cors" "5.0.0"
@@ -3950,15 +3950,15 @@
     "@modelcontextprotocol/node" "2.1.1"
     "@modelcontextprotocol/server" "2.3.1"
     "@paralleldrive/cuid2" "2.2.2"
-    "@strapi/admin" "5.65.0"
-    "@strapi/database" "5.65.0"
-    "@strapi/generators" "5.65.0"
-    "@strapi/logger" "5.65.0"
-    "@strapi/openapi" "5.65.0"
-    "@strapi/permissions" "5.65.0"
-    "@strapi/types" "5.65.0"
-    "@strapi/typescript-utils" "5.65.0"
-    "@strapi/utils" "5.65.0"
+    "@strapi/admin" "5.66.0"
+    "@strapi/database" "5.66.0"
+    "@strapi/generators" "5.66.0"
+    "@strapi/logger" "5.66.0"
+    "@strapi/openapi" "5.66.0"
+    "@strapi/permissions" "5.66.0"
+    "@strapi/types" "5.66.0"
+    "@strapi/typescript-utils" "5.66.0"
+    "@strapi/utils" "5.66.0"
     "@vercel/stega" "0.1.2"
     bcryptjs "2.4.3"
     boxen "5.1.2"
@@ -4000,18 +4000,18 @@
     resolve.exports "2.0.2"
     semver "7.7.4"
     typescript "5.9.3"
-    undici "8.12.4"
+    undici "8.13.0"
     yup "0.32.9"
     zod "4.6.7"
 
-"@strapi/data-transfer@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/data-transfer/-/data-transfer-5.65.0.tgz#fa1e37c7920046e169a2e45cc9802e3c629af4e7"
-  integrity sha512-c/G7G0VgTk/1k6Z2PiJ9KFZMkIa5GB6VPuo8PHBvxaGvKKUB1x93gp+KKLJeUAxFPepcFgqPdO+9nqdzO3wgDA==
+"@strapi/data-transfer@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/data-transfer/-/data-transfer-5.66.0.tgz#44bd0ad7520b0b958c014c6c8db85ccde8ac01e0"
+  integrity sha512-rtQXWgWc8WDK6ZuWvUCtT0jdL+9b7xvGz3kp15V0XwgZHOQm8sC+bJjuYrOV09GV6OlXV5b1DVisEfZ/oqnk8Q==
   dependencies:
-    "@strapi/logger" "5.65.0"
-    "@strapi/types" "5.65.0"
-    "@strapi/utils" "5.65.0"
+    "@strapi/logger" "5.66.0"
+    "@strapi/types" "5.66.0"
+    "@strapi/utils" "5.66.0"
     chalk "4.1.2"
     cli-table3 "0.6.5"
     commander "8.3.0"
@@ -4025,15 +4025,15 @@
     stream-chain "4.2.6"
     tar "7.5.22"
     tar-stream "2.2.0"
-    ws "8.21.2"
+    ws "8.23.0"
 
-"@strapi/database@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/database/-/database-5.65.0.tgz#a7466def2f5090416bc00c22b5406a4985fd8d98"
-  integrity sha512-vs6wqSslyW3ptdgmoAqmMOf7gMCo9NOChCu+u5Vet5yR9c9X/d8bNC80ehCMSDpHBekPq9YUx5XH1ZLUDilbhA==
+"@strapi/database@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/database/-/database-5.66.0.tgz#3c3696d0bd6f4d3ac6b535e6536518f167e6e169"
+  integrity sha512-eDc2whXxxRyYWj1wcs9iaZwF7661rAmnC2ztJiBu/d7cHdhjlibPyjWlhUaL58qwOmJvZt/hLoU/OdmeGnZZ8Q==
   dependencies:
     "@paralleldrive/cuid2" "2.2.2"
-    "@strapi/utils" "5.65.0"
+    "@strapi/utils" "5.66.0"
     ajv "8.20.0"
     date-fns "2.30.0"
     debug "4.3.4"
@@ -4042,10 +4042,10 @@
     lodash "4.18.1"
     semver "7.7.4"
 
-"@strapi/design-system@2.3.1":
-  version "2.3.1"
-  resolved "https://registry.yarnpkg.com/@strapi/design-system/-/design-system-2.3.1.tgz#c4dc93b371953e5c92e0233fb06a819c8bc81576"
-  integrity sha512-mbO9m9A57IQYUJ3lzJbBot/sGRnwG2wSuUbpN2H97DD+caJhTvOtHrA7FG5k44MkGqp7/sLgVYO3hj7o0TFnig==
+"@strapi/design-system@2.5.0":
+  version "2.5.0"
+  resolved "https://registry.yarnpkg.com/@strapi/design-system/-/design-system-2.5.0.tgz#9ab8e58ee731759658895ac9939b62cf1eee5e72"
+  integrity sha512-RPKu3IjbBwjIewbrl1egs0DMYn/1Ie6kK+Np/tVggfRzD6uMLEgZTo10QLeCGT3mWhHgp8YtItyNAJZjYBLy6Q==
   dependencies:
     "@base-ui/react" "1.7.0"
     "@codemirror/lang-json" "6.0.1"
@@ -4072,7 +4072,7 @@
     "@radix-ui/react-tabs" "1.1.2"
     "@radix-ui/react-tooltip" "1.1.7"
     "@radix-ui/react-use-callback-ref" "1.1.0"
-    "@strapi/ui-primitives" "2.3.1"
+    "@strapi/ui-primitives" "2.5.0"
     "@tanstack/react-virtual" "^3.10.8"
     "@uiw/react-codemirror" "4.22.2"
     class-variance-authority "0.7.1"
@@ -4082,16 +4082,16 @@
     tailwind-merge "3.6.0"
     tailwindcss "4.3.3"
 
-"@strapi/email@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/email/-/email-5.65.0.tgz#e5914c1cdae1656432897af6abd2f95da9cf837a"
-  integrity sha512-fL13r8mevbs05GnJo7VCoEkQJjh7pkL/Uk1fb96szgv/vu/t6nuHOukTzZmMTGfDiPpxtL7CLbXewkcc6ljB5g==
+"@strapi/email@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/email/-/email-5.66.0.tgz#f1ee56bdb62c460f34896d719332373cb740c617"
+  integrity sha512-7+O5Hv4PnQglTa0udVEx9XGgtcVpfKJ6F/l3NzuyYln02hCSwuO0TEvwybNE3ZYnMdG2lqILvUpLnKY43fJwCw==
   dependencies:
-    "@strapi/design-system" "2.3.1"
-    "@strapi/icons" "2.3.1"
-    "@strapi/provider-email-sendmail" "5.65.0"
-    "@strapi/types" "5.65.0"
-    "@strapi/utils" "5.65.0"
+    "@strapi/design-system" "2.5.0"
+    "@strapi/icons" "2.5.0"
+    "@strapi/provider-email-sendmail" "5.66.0"
+    "@strapi/types" "5.66.0"
+    "@strapi/utils" "5.66.0"
     koa2-ratelimit "^1.1.3"
     lodash "4.18.1"
     react-intl "6.6.2"
@@ -4099,14 +4099,14 @@
     yup "0.32.9"
     zod "4.6.7"
 
-"@strapi/generators@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/generators/-/generators-5.65.0.tgz#f3a5794d0396c928e52f93d6a21813c4e56f53da"
-  integrity sha512-PBv43+TDCAcKds4z3p2QdIqj6thZPeK6WVYkipz244FvwqAYjOnFoDg3umBVp5pM21nrUpxzpFxKQClIF6Kw5w==
+"@strapi/generators@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/generators/-/generators-5.66.0.tgz#6068f3e9b80b58061a14f400bd1a83004d350631"
+  integrity sha512-4tAcSdnwdv0rMbX85Lyr2wfFPcWw3cd9Bu3k94I4YQpKR/pp/SK2km6h1YVyrdXQezt/ZtW2gzS07CxMgTbnJw==
   dependencies:
     "@sindresorhus/slugify" "1.1.0"
-    "@strapi/typescript-utils" "5.65.0"
-    "@strapi/utils" "5.65.0"
+    "@strapi/typescript-utils" "5.66.0"
+    "@strapi/utils" "5.66.0"
     chalk "4.1.2"
     fs-extra "11.3.4"
     handlebars "4.7.10"
@@ -4115,15 +4115,15 @@
     plop "4.0.5"
     pluralize "8.0.0"
 
-"@strapi/i18n@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/i18n/-/i18n-5.65.0.tgz#b0a2ef4e68420ed2d2f5755bff3cd4adf138eb1c"
-  integrity sha512-ZwNvd9sHZ1VTwt/Gmfuv4h9Gt+F9QqHxW1NKabLQMnTxprP/Khi169spU6Eybc3J7/fB4t/NfRvO/P4u+yxGMQ==
+"@strapi/i18n@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/i18n/-/i18n-5.66.0.tgz#95285b69293b56664ac2a30090e3db7f63d2dd3e"
+  integrity sha512-APt8laVhP8Tup4KagE5flfsrikz4NPBNT7puduKvEbRVPYPy5GEL0dNpnGQ+1YmQ6vyl4jqCYkpvzI4LTtvbDg==
   dependencies:
     "@reduxjs/toolkit" "1.9.7"
-    "@strapi/design-system" "2.3.1"
-    "@strapi/icons" "2.3.1"
-    "@strapi/utils" "5.65.0"
+    "@strapi/design-system" "2.5.0"
+    "@strapi/icons" "2.5.0"
+    "@strapi/utils" "5.66.0"
     lodash "4.18.1"
     qs "6.17.0"
     react-intl "6.6.2"
@@ -4131,52 +4131,53 @@
     yup "0.32.9"
     zod "4.6.7"
 
-"@strapi/icons@2.3.1":
-  version "2.3.1"
-  resolved "https://registry.yarnpkg.com/@strapi/icons/-/icons-2.3.1.tgz#38bc5c793e93321eb8694fca545fffedc630b44b"
-  integrity sha512-eWzWcz2tdQyuZgub9XFq0IKAXmlUvJ/OIPOtNePaKMdkM1K3dOxm0ZbNATkb4bRag0BeCBN9MT8e0rQM5LV0TA==
+"@strapi/icons@2.5.0":
+  version "2.5.0"
+  resolved "https://registry.yarnpkg.com/@strapi/icons/-/icons-2.5.0.tgz#2d64b26b59aeee6741261a808d007a77a82d77a7"
+  integrity sha512-k+SAcV5m1hzrSCePt3f5fdAg+70Ug0JzSuHQ2XsgEC/93IHvycE/XFRSkmAwa+9HyDIh/HsrHSbZRvOUzTM+9w==
 
-"@strapi/logger@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/logger/-/logger-5.65.0.tgz#36fc58d76525611ff51666a44932f6f56d4d718d"
-  integrity sha512-Zk4D7KUIWni6Ndha1BFpK/VNN29+lX7bN90Z6FgrZSP7q6by82XrxOUsMx1DdNQ5E2LHAt2eC+dHA4K4REGHEw==
+"@strapi/logger@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/logger/-/logger-5.66.0.tgz#5b4611a72a3f52b007f74fc87604359423c5cc00"
+  integrity sha512-h8ZPSr9P4FDJeddKdp7agv4oGHtWkI1IUFabrntdvLQ85L8YV83JhFNrwft0iZ2G/OFpQWcqBOd771+4W+heAQ==
   dependencies:
     lodash "4.18.1"
     winston "3.10.0"
 
-"@strapi/openapi@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/openapi/-/openapi-5.65.0.tgz#254d3cf6ccd2ac4a9e184bfcec27284cfa6d4c24"
-  integrity sha512-mWZj9/4cjdbJoYz02zWGuduWyOspKgJSoZck6zw4jTuWHcAmGB5ItYmxCRgsz3HZavZuXs4vlTBkKH0E9Y7eFg==
+"@strapi/openapi@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/openapi/-/openapi-5.66.0.tgz#668be39f9e0e539fe570101095af1ec45b006f48"
+  integrity sha512-lFdZQiFfZpNa7vy/kTIGC9/F+1G3XzZcAgWmQG84iQyXYcWsX8Qa7Xo65YxwEuM6C1FfkndTKuriUo7n+4hjew==
   dependencies:
+    "@strapi/utils" "5.66.0"
     debug "4.3.4"
     openapi-types "12.1.3"
     zod "4.6.7"
 
-"@strapi/permissions@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/permissions/-/permissions-5.65.0.tgz#5464ce98c703f19c01ade9e463f19e555c4efca9"
-  integrity sha512-dJ9s+Q0lm4oj/+ZuxszwNZ+mOmwMRyTdZX8UL34GsRuOGbdPaaXD/HlypNd28iaNDgrvED7Xriqg6SOwulbMcw==
+"@strapi/permissions@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/permissions/-/permissions-5.66.0.tgz#968bc4e323e616a0594716d1115cbcece10179c1"
+  integrity sha512-cKx5wlDGmwrTrgyIDz0jqbzqsNlwlxkGSX4yTJmKlKOOQm+D0S6OU9TtKIbXP0Y0zY1yACeHEdLmo7H6IvjYdg==
   dependencies:
     "@casl/ability" "6.7.5"
-    "@strapi/utils" "5.65.0"
+    "@strapi/utils" "5.66.0"
     lodash "4.18.1"
     qs "6.17.0"
     sift "16.0.1"
 
-"@strapi/plugin-graphql@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/plugin-graphql/-/plugin-graphql-5.65.0.tgz#387bb14f72a30231546b2ae89551be8057a70480"
-  integrity sha512-JplcHtrymdU1DMwmKH70HdlPenxAlucn/oQQ3GiXm+mTbJSwPc1ct28GmNdDttZ5v4/bxHGlyaRQlkU6iDGEjg==
+"@strapi/plugin-graphql@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/plugin-graphql/-/plugin-graphql-5.66.0.tgz#e3ce87b8843abaf4493a58790b919befc668afa9"
+  integrity sha512-wFM2mZsdezmyl3LQSY8gaxOaF5FfIduaq+18Y1FljlbPwz5IP/uqXUKJANAHLNsUaImNM/qvjSeZDabYz+5l4A==
   dependencies:
     "@apollo/server" "4.13.0"
     "@as-integrations/koa" "1.1.1"
     "@graphql-tools/schema" "10.0.3"
-    "@graphql-tools/utils" "^12.0.4"
+    "@graphql-tools/utils" "^12.1.0"
     "@koa/cors" "5.0.0"
-    "@strapi/design-system" "2.3.1"
-    "@strapi/icons" "2.3.1"
-    "@strapi/utils" "5.65.0"
+    "@strapi/design-system" "2.5.0"
+    "@strapi/icons" "2.5.0"
+    "@strapi/utils" "5.66.0"
     graphql "^16.8.1"
     graphql-depth-limit "^1.1.0"
     graphql-playground-middleware-koa "^1.6.21"
@@ -4187,14 +4188,14 @@
     nexus "1.3.0"
     pluralize "8.0.0"
 
-"@strapi/plugin-users-permissions@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/plugin-users-permissions/-/plugin-users-permissions-5.65.0.tgz#7f13f58760e97e558e7f03c33ea0e8bffee73cee"
-  integrity sha512-6QbyTBzFlfcZuQew5yk0Heo7abrbGva+KnQl+33bavZdMVBURxHOnDoi8RTOHPNiHiEoNUG8aveJxwFFJdbKvw==
+"@strapi/plugin-users-permissions@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/plugin-users-permissions/-/plugin-users-permissions-5.66.0.tgz#80375c96b1547aef67095a12fd9a857d7841dfc5"
+  integrity sha512-udHWf6A0gjQlFnOQDRyGtoD2/UWCqHFx9fBgd76H3m0mwA3PMhsg+imGaGfvYHpavFBo+PBrCyayGxw4/V4UkQ==
   dependencies:
-    "@strapi/design-system" "2.3.1"
-    "@strapi/icons" "2.3.1"
-    "@strapi/utils" "5.65.0"
+    "@strapi/design-system" "2.5.0"
+    "@strapi/icons" "2.5.0"
+    "@strapi/utils" "5.66.0"
     bcryptjs "2.4.3"
     formik "2.4.9"
     immer "9.0.21"
@@ -4210,30 +4211,30 @@
     yup "0.32.9"
     zod "4.6.7"
 
-"@strapi/provider-email-sendmail@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/provider-email-sendmail/-/provider-email-sendmail-5.65.0.tgz#46eb7e2da6e660366d5baad66cad28a58ffe2106"
-  integrity sha512-EU9fdfaRHpmg4WTPWcyUqMcx51SQY9lFSrzkWLIMVj3QlynO/vcaLfLWNl561WqsAwQU0q3/Fzut79ZJ+1K/Qg==
+"@strapi/provider-email-sendmail@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/provider-email-sendmail/-/provider-email-sendmail-5.66.0.tgz#fc43fd7073d37214fb49ab322fd1f06593749694"
+  integrity sha512-IHXbaPcxAicHwrK8ZaCmj7h3DaGTIqi1Hgcy4Lpgh8K96dRD2kktaCvyM052i03IS6AuCyAhH1FEWZwollk1/Q==
   dependencies:
     nodemailer "10.1.4"
 
-"@strapi/provider-upload-local@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/provider-upload-local/-/provider-upload-local-5.65.0.tgz#35c5eef949afb99630103607cbcb57648ddce6c9"
-  integrity sha512-1Pmdt4AlU4Uz9ecxZOhbXYQeLbO99QP4bkU5wDGOUORHhpgaJb0dN2af3goZJiBEGO755nc3wpR7kmKiwIvxhA==
+"@strapi/provider-upload-local@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/provider-upload-local/-/provider-upload-local-5.66.0.tgz#18584e0473defcaed36c50de72caa169e0ec176b"
+  integrity sha512-56W9DS72I+bsi67x3VDi5WKN/WDI+yHfTYSxIcw815x7bNUU8e309XAKZNXEd9NODny4fhozTOT8LUw9gq6u9A==
   dependencies:
-    "@strapi/utils" "5.65.0"
+    "@strapi/utils" "5.66.0"
     fs-extra "11.3.4"
 
-"@strapi/review-workflows@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/review-workflows/-/review-workflows-5.65.0.tgz#410197b50bad7060db4f90fd24f51ef2fe62171b"
-  integrity sha512-v1gEvZWGtA+pC87QeAXsELtIW3HUI+yVZJdJGKS2ZNys0sJQDJz9GckhnR4OdrV0dwYGKM6KmjrutoEBtXL4QA==
+"@strapi/review-workflows@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/review-workflows/-/review-workflows-5.66.0.tgz#1bd45da99706de5c9ed8be0ae9977c3da7c73e11"
+  integrity sha512-xE3Lj/UkAuJctxljOH8ffWBFp6GKFxFtDsTOlFVhJCbVU7/CdaWPSDjff8/logwiCo6srlEzEYs/CKT0KHVRVg==
   dependencies:
     "@reduxjs/toolkit" "1.9.7"
-    "@strapi/design-system" "2.3.1"
-    "@strapi/icons" "2.3.1"
-    "@strapi/utils" "5.65.0"
+    "@strapi/design-system" "2.5.0"
+    "@strapi/icons" "2.5.0"
+    "@strapi/utils" "5.66.0"
     date-fns "2.30.0"
     fractional-indexing "3.2.0"
     koa "2.16.4"
@@ -4246,31 +4247,31 @@
     semver "7.7.4"
     yup "0.32.9"
 
-"@strapi/strapi@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/strapi/-/strapi-5.65.0.tgz#6b66cea9334f638a61ec2d6e9bb534886e21c929"
-  integrity sha512-7ZitsbqhecVvjzs15uFCW3MPhL79YJ6geWW9P25QxWHAwAizc8Sw9ObyU09N/qvN1+3pfs/F1sdjz5SzzOhHXQ==
+"@strapi/strapi@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/strapi/-/strapi-5.66.0.tgz#553966a4b0904b1126044fd749b4e0f0ee3c6706"
+  integrity sha512-oS9MgKpuTGvpAYk1HDpOvimYwfaGHxntdGINM7lAmv6+UffGvF6+b8gf+Zz4O2jPP/YrLuiw/zVFPgzvaRad/w==
   dependencies:
     "@pmmmwh/react-refresh-webpack-plugin" "0.5.17"
-    "@strapi/admin" "5.65.0"
-    "@strapi/cloud-cli" "5.65.0"
-    "@strapi/content-manager" "5.65.0"
-    "@strapi/content-releases" "5.65.0"
-    "@strapi/content-type-builder" "5.65.0"
-    "@strapi/core" "5.65.0"
-    "@strapi/data-transfer" "5.65.0"
-    "@strapi/database" "5.65.0"
-    "@strapi/email" "5.65.0"
-    "@strapi/generators" "5.65.0"
-    "@strapi/i18n" "5.65.0"
-    "@strapi/logger" "5.65.0"
-    "@strapi/openapi" "5.65.0"
-    "@strapi/permissions" "5.65.0"
-    "@strapi/review-workflows" "5.65.0"
-    "@strapi/types" "5.65.0"
-    "@strapi/typescript-utils" "5.65.0"
-    "@strapi/upload" "5.65.0"
-    "@strapi/utils" "5.65.0"
+    "@strapi/admin" "5.66.0"
+    "@strapi/cloud-cli" "5.66.0"
+    "@strapi/content-manager" "5.66.0"
+    "@strapi/content-releases" "5.66.0"
+    "@strapi/content-type-builder" "5.66.0"
+    "@strapi/core" "5.66.0"
+    "@strapi/data-transfer" "5.66.0"
+    "@strapi/database" "5.66.0"
+    "@strapi/email" "5.66.0"
+    "@strapi/generators" "5.66.0"
+    "@strapi/i18n" "5.66.0"
+    "@strapi/logger" "5.66.0"
+    "@strapi/openapi" "5.66.0"
+    "@strapi/permissions" "5.66.0"
+    "@strapi/review-workflows" "5.66.0"
+    "@strapi/types" "5.66.0"
+    "@strapi/typescript-utils" "5.66.0"
+    "@strapi/upload" "5.66.0"
+    "@strapi/utils" "5.66.0"
     "@tailwindcss/postcss" "4.3.3"
     "@tailwindcss/vite" "4.3.3"
     "@vitejs/plugin-react-swc" "3.11.0"
@@ -4300,7 +4301,7 @@
     pkg-up "3.1.0"
     postcss "8.5.32"
     postcss-loader "8.2.1"
-    prettier "3.9.9"
+    prettier "3.9.10"
     react-refresh "0.14.0"
     read-pkg-up "7.0.1"
     resolve-from "5.0.0"
@@ -4310,25 +4311,25 @@
     tailwindcss "4.3.3"
     typescript "5.9.3"
     util "0.12.5"
-    vite "6.4.5"
+    vite "6.4.6"
     webpack "5.109.2"
     webpack-bundle-analyzer "5.3.0"
     webpack-dev-middleware "7.4.6"
     webpack-hot-middleware "2.26.1"
     yup "0.32.9"
 
-"@strapi/types@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/types/-/types-5.65.0.tgz#d39d20e9d6b4fb078fde4818c6932c6f53d5edcb"
-  integrity sha512-YEZsVexpa4z115vRu0VqAcEauA1zw7juWMcMHHeJ45Z9zgVeCFjNrx+vUIq31R50woydy+66z6ViYpfWIl5IGQ==
+"@strapi/types@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/types/-/types-5.66.0.tgz#584432211bb25494a89ffa7175a6b1f07acdea5c"
+  integrity sha512-rQbhKL6DTzJ190hET0JzWskbnqhCwl2h9hWiisq+DPb7K3x3BOgEHiv7B86Z6KbnW7Ghy4+BwCca2KhVJv/HtQ==
   dependencies:
     "@casl/ability" "6.7.5"
     "@koa/cors" "5.0.0"
     "@koa/router" "12.0.2"
-    "@strapi/database" "5.65.0"
-    "@strapi/logger" "5.65.0"
-    "@strapi/permissions" "5.65.0"
-    "@strapi/utils" "5.65.0"
+    "@strapi/database" "5.66.0"
+    "@strapi/logger" "5.66.0"
+    "@strapi/permissions" "5.66.0"
+    "@strapi/utils" "5.66.0"
     "@types/json-logic-js" "2.0.8"
     "@types/lodash" "^4.14.191"
     commander "8.3.0"
@@ -4338,22 +4339,22 @@
     koa-body "6.0.1"
     zod "4.6.7"
 
-"@strapi/typescript-utils@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/typescript-utils/-/typescript-utils-5.65.0.tgz#c1ddfc03944a050377cd32cfa7c3e097d6ed825f"
-  integrity sha512-JPQCXsDjhH35FnrHbnNBmHcV6wb1jSYwscgWGM2DTJDkLEjS0o9GlQXafFSI6km4azHbi3lmknqGQ1eJ/vGxcA==
+"@strapi/typescript-utils@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/typescript-utils/-/typescript-utils-5.66.0.tgz#0c315977087e33bdd8b79a02d96613b32e6b741b"
+  integrity sha512-9KxnWz3LqAI8LZvNa1nkcEJMj1jl9lyixg8od0qLd/xAz6MqkrrRK3A/+3NDj8mrZt3F8BbZIpd7nDQUnOyJQw==
   dependencies:
     chalk "4.1.2"
     cli-table3 "0.6.5"
     fs-extra "11.3.4"
     lodash "4.18.1"
-    prettier "3.9.9"
+    prettier "3.9.10"
     typescript "5.9.3"
 
-"@strapi/ui-primitives@2.3.1":
-  version "2.3.1"
-  resolved "https://registry.yarnpkg.com/@strapi/ui-primitives/-/ui-primitives-2.3.1.tgz#ae54c9a70b4b1ab87080831017629ae241b3f196"
-  integrity sha512-jBg2frocqSpPCjxMI8WJCFFMQGaMri3beUS6iX6eWN6POSsvodvDcKf1dgnQZrVaVohY9gCVHNNk7GRBOREcPg==
+"@strapi/ui-primitives@2.5.0":
+  version "2.5.0"
+  resolved "https://registry.yarnpkg.com/@strapi/ui-primitives/-/ui-primitives-2.5.0.tgz#1fbc73dee1a0be607be1a34fbf7ee95bb213be3f"
+  integrity sha512-VGYxy7YrhMnRBWgdKEvHOEqi+5ZBDe3JvQRTwPLr56D0UxbdnNEAIRwahsduGPXM7A+hLf0qmPR8jqs+9mX8Pw==
   dependencies:
     "@radix-ui/number" "1.1.0"
     "@radix-ui/primitive" "1.1.1"
@@ -4376,10 +4377,10 @@
     aria-hidden "1.2.4"
     react-remove-scroll "2.5.10"
 
-"@strapi/upload@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/upload/-/upload-5.65.0.tgz#808b06614056735d6e19a330906a9beab76349aa"
-  integrity sha512-xzOVQFmWZxqRe6wjCjXaOKQRqLoCZGf31CO7cRqbzOFsOFPGD3q9kkVC1mVg3ivdQjACPCXZ9ElkHhnksw6bSA==
+"@strapi/upload@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/upload/-/upload-5.66.0.tgz#d4e6d5094059748979ada30b9913f95f180a8499"
+  integrity sha512-7IMkuY5bOHtMVa8X5anfoHlgcrgno5L/cj1iaXgcEv5aJcak1ha1i+UuPi36BXmp62hSun5en3y8dqyWmT3C7w==
   dependencies:
     "@dnd-kit/core" "6.3.1"
     "@dnd-kit/modifiers" "9.0.0"
@@ -4389,11 +4390,11 @@
     "@radix-ui/react-dialog" "1.1.5"
     "@radix-ui/react-toggle-group" "1.1.11"
     "@reduxjs/toolkit" "1.9.7"
-    "@strapi/database" "5.65.0"
-    "@strapi/design-system" "2.3.1"
-    "@strapi/icons" "2.3.1"
-    "@strapi/provider-upload-local" "5.65.0"
-    "@strapi/utils" "5.65.0"
+    "@strapi/database" "5.66.0"
+    "@strapi/design-system" "2.5.0"
+    "@strapi/icons" "2.5.0"
+    "@strapi/provider-upload-local" "5.66.0"
+    "@strapi/utils" "5.66.0"
     byte-size "8.1.1"
     cropperjs "1.6.2"
     date-fns "2.30.0"
@@ -4415,10 +4416,10 @@
     yup "0.32.9"
     zod "4.6.7"
 
-"@strapi/utils@5.65.0":
-  version "5.65.0"
-  resolved "https://registry.yarnpkg.com/@strapi/utils/-/utils-5.65.0.tgz#db4c2ca9ce84fb1c3bc7fd340c92fc5fc9f39623"
-  integrity sha512-ZXIr/DR934rPFa/sRyqs4jfwkI1avOQGwaI85EZWTffhmeAKXcdpV9nbqd0gSrXGRPCMhwN0ssHM817CMwVKjQ==
+"@strapi/utils@5.66.0":
+  version "5.66.0"
+  resolved "https://registry.yarnpkg.com/@strapi/utils/-/utils-5.66.0.tgz#8e952dd205c881596e5c6024648d8c8223f11eba"
+  integrity sha512-ui2KBOeVL6OtaGooYiSyf/a4n/5er/UTuR8uRFExEtNySX7BSsysQyxCvgSO07JMO7LbfafbxGysX3e+f/1tOA==
   dependencies:
     "@sindresorhus/slugify" "1.1.0"
     date-fns "2.30.0"
@@ -4661,10 +4662,10 @@
   resolved "https://registry.yarnpkg.com/@tanstack/virtual-core/-/virtual-core-3.19.6.tgz#1a185556d5cd3f65a6db3c5a372feb4fde7cbafc"
   integrity sha512-CsTW892z23gy7IyxYTTorVu1uZWB+0N349rSMgKz4rFLPpLza7F7TpcCKeI5iUAwYQCt8QUlOU67J+KXCxtpGw==
 
-"@testing-library/dom@10.4.1":
-  version "10.4.1"
-  resolved "https://registry.yarnpkg.com/@testing-library/dom/-/dom-10.4.1.tgz#d444f8a889e9a46e9a3b4f3b88e0fcb3efb6cf95"
-  integrity sha512-o4PXJQidqJl82ckFaXUeoAW+XysPLauYI43Abki5hABd853iMhitooc6znOnczgbTYmEP6U6/y1ZyKAIsvMKGg==
+"@testing-library/dom@10.4.2":
+  version "10.4.2"
+  resolved "https://registry.yarnpkg.com/@testing-library/dom/-/dom-10.4.2.tgz#e996827c4e5e1f13589527293b4b3958de2f709f"
+  integrity sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==
   dependencies:
     "@babel/code-frame" "^7.10.4"
     "@babel/runtime" "^7.12.5"
@@ -4675,17 +4676,17 @@
     picocolors "1.1.1"
     pretty-format "^27.0.2"
 
-"@testing-library/react@16.3.2":
-  version "16.3.2"
-  resolved "https://registry.yarnpkg.com/@testing-library/react/-/react-16.3.2.tgz#672883b7acb8e775fc0492d9e9d25e06e89786d0"
-  integrity sha512-XU5/SytQM+ykqMnAnvB2umaJNIOsLF3PVv//1Ew4CTcpz0/BRyy/af40qqrt7SjKpDdT1saBMc42CUok5gaw+g==
+"@testing-library/react@16.3.3":
+  version "16.3.3"
+  resolved "https://registry.yarnpkg.com/@testing-library/react/-/react-16.3.3.tgz#426907e7716f37038dab8aa69d8f0459f9ec24b2"
+  integrity sha512-Uo193NgQbPMz6lrrhtRQQFcMC6Re/ELLFbbuVL30WDlZxlpZf9/lMHTAVxPRLw1q1iu9OJmR1c2BLiENRstdBg==
   dependencies:
     "@babel/runtime" "^7.12.5"
 
-"@testing-library/user-event@14.6.1":
-  version "14.6.1"
-  resolved "https://registry.yarnpkg.com/@testing-library/user-event/-/user-event-14.6.1.tgz#13e09a32d7a8b7060fe38304788ebf4197cd2149"
-  integrity sha512-vq7fv0rnt+QTXgPxr5Hjc210p6YKq2kmdziLgnsZGgLJ9e6VAShx1pACLuRjd/AS/sr7phAR58OIIpf0LlmQNw==
+"@testing-library/user-event@14.6.8":
+  version "14.6.8"
+  resolved "https://registry.yarnpkg.com/@testing-library/user-event/-/user-event-14.6.8.tgz#9433b5008d8aff4cdf60c177f5789ce32062b763"
+  integrity sha512-vgSSqnANMnkcYR/vUNDbwS7aM3OErRLNUG8vCVVlj4oc6cKffUrccX7UAS5AmJQQNZTSibi9z5GvvRZ0aYgUCQ==
 
 "@tokenizer/inflate@^0.4.1":
   version "0.4.1"
@@ -5956,9 +5957,9 @@ brace-expansion@^2.0.2:
     balanced-match "^1.0.0"
 
 brace-expansion@^5.0.12:
-  version "5.0.13"
-  resolved "https://registry.yarnpkg.com/brace-expansion/-/brace-expansion-5.0.13.tgz#e2d4497370f7e385e6f96b57bd7ff11d77d85851"
-  integrity sha512-Vh3dmFbc4wZeox7M9I/0L9GfFd83Su4+yCck/OF9Gi/P/dAHn0RT7X4K9R7gMNMhDck3DvhR6QXsnQdjjgwNvQ==
+  version "5.1.4"
+  resolved "https://registry.yarnpkg.com/brace-expansion/-/brace-expansion-5.1.4.tgz#cc914f4877f487e9bcb5c758fc5c6ac53e2bb322"
+  integrity sha512-67xbBmHsLUybwUsV3GakzDq/IcaE7bdwqj3BVasf47RkxthHS8jWUTDVydoODGiIUJbsgqDlII9SAIA83YlfHQ==
   dependencies:
     balanced-match "^4.0.2"
 
@@ -6928,7 +6929,7 @@ domhandler@^4.0.0, domhandler@^4.2.0, domhandler@^4.3.1:
   dependencies:
     domelementtype "^2.2.0"
 
-dompurify@3.4.17, dompurify@^3.5.0:
+dompurify@3.5.0, dompurify@^3.5.0:
   version "3.5.1"
   resolved "https://registry.yarnpkg.com/dompurify/-/dompurify-3.5.1.tgz#554f0ec067e61a0952c4d922e4a89b0809331558"
   integrity sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==
@@ -7764,10 +7765,10 @@ get-stream@^6.0.0:
   resolved "https://registry.yarnpkg.com/get-stream/-/get-stream-6.0.1.tgz#a262d8eef67aced57c2852ad6167526a43cbf7b7"
   integrity sha512-ts6Wi+2j3jQjqi70w5AlN8DFnkSwC+MqmxEzdEALB2qXZYV3X/b1CTfgPLGJNMeAWxdPfU8FO1ms3NUfaHCPYg==
 
-get-tsconfig@4.14.3:
-  version "4.14.3"
-  resolved "https://registry.yarnpkg.com/get-tsconfig/-/get-tsconfig-4.14.3.tgz#7bcc9f3ab5fb6d30ad0a301898c859d34164dcd9"
-  integrity sha512-++QEw4DIY7WGoukz+/+A/8dGYPT9l9yIadnmSgZ8Rjr3YVSVDipQSO9CdnJo9ePqFqUUqh+wk9uIaoiAwsiPkA==
+get-tsconfig@4.14.6:
+  version "4.14.6"
+  resolved "https://registry.yarnpkg.com/get-tsconfig/-/get-tsconfig-4.14.6.tgz#e0a5db41e21b2e579864a534b5b7d5e31247c1c7"
+  integrity sha512-rAoS+bjL3OtXp9TsB5FQZc3qPh01/82Ymqn1/VQUvtp5f+rKIfxyKLm9ZcT5/lj5j1VAndqJUzMdxjjXe7GC+A==
   dependencies:
     resolve-pkg-maps "^1.0.0"
 
@@ -9197,12 +9198,12 @@ knex@3.3.0:
     tildify "2.0.0"
 
 knip@^6.16.1:
-  version "6.53.0"
-  resolved "https://registry.yarnpkg.com/knip/-/knip-6.53.0.tgz#138324afca0cc10a9644643913bad70ce733035d"
-  integrity sha512-wCShzCQnYAH6Xdpbv8KZfMxTla4E3MbsUUrAPQ7uRuA8FOSklbj6REjfuyrBwNM19W3MxuEh8WiIQZ4Jl2sylg==
+  version "6.55.0"
+  resolved "https://registry.yarnpkg.com/knip/-/knip-6.55.0.tgz#182d0133bd0fa6cee8faf0b3796d82763051ed08"
+  integrity sha512-in9W70/o85y4Ogy060DARmwvzVkvqfurrVX0yOyOFyMV2qlqVXIAt9GumiG5pIH1WfK5ZjUZllLNQ253N5HxXQ==
   dependencies:
     formatly "^0.12.3"
-    get-tsconfig "4.14.3"
+    get-tsconfig "4.14.6"
     globster "^1.0.1"
     jiti "^2.7.0"
     oxc-parser "^0.161.0"
@@ -10233,10 +10234,10 @@ mini-css-extract-plugin@2.10.2:
     schema-utils "^4.0.0"
     tapable "^2.2.1"
 
-minimatch@11.0.1, minimatch@^11.0.7:
-  version "11.0.10"
-  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.10.tgz#082ab490cc2f93849ecd04eed8175060fdd7c5c8"
-  integrity sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==
+minimatch@11.0.8, minimatch@^11.0.7:
+  version "11.0.12"
+  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.12.tgz#39457022d518aa122861b4506288d7b26ea63eaa"
+  integrity sha512-dGyog28vhmnAFXZovYZ1g2HRZoWBXiVSkNSttBGkPU/1u33JN7ZX/iY+xsXbrDcTkkFfeG9kLrJ89IuHZvoxRg==
   dependencies:
     "@isaacs/nonrecursive-glob-match" "^1.1.0"
     brace-expansion "^5.0.12"
@@ -11190,10 +11191,10 @@ preferred-pm@5.0.0:
     find-yarn-workspace-root2 "1.2.53"
     which-pm "^4.0.0"
 
-prettier@3.9.9:
-  version "3.9.9"
-  resolved "https://registry.yarnpkg.com/prettier/-/prettier-3.9.9.tgz#09b826918c91cd4cbc80e0cbd1d2a922ff04f233"
-  integrity sha512-Z/CJHIkdujO/OtN7nXUii0Rf3VT5SRuhjBA82Xvu2XhBUgX3nhP67T0LHceBdQLex7OOFGTox+Q5Yg8Jk2Qivg==
+prettier@3.9.10:
+  version "3.9.10"
+  resolved "https://registry.yarnpkg.com/prettier/-/prettier-3.9.10.tgz#ac378e432f1a7381518f2e080816bbaefa38d585"
+  integrity sha512-skGHTH1Yb9QvaTC4hWnRTzEYtCpApF0UMBPz+t/0ZPzP8ihefo/btKd+QA7pUE0fEwA1SbS/NmhyEcstdXOIdA==
 
 pretty-error@^4.0.0:
   version "4.0.0"
@@ -12400,9 +12401,9 @@ strip-json-comments@~2.0.1:
   integrity sha512-4gB8na07fecVVkOI6Rs4e7T6NOTki5EmL7TUduTs6bu3EdnSycntVJ4re8kgZA+wx9IueI2Y11bfbgwtzuE0KQ==
 
 stripe@^23.0.0:
-  version "23.2.0"
-  resolved "https://registry.yarnpkg.com/stripe/-/stripe-23.2.0.tgz#886c3833d9287940dd7ddb0b2e5c84426c9455e9"
-  integrity sha512-0W0J4yA9qFO2rnF61v8Y62OiO2SmAR+Cv04VJaFUMpCxiq8lG5bxEYbeSMSpMDR9ofFZGd+Z/iUIgSFbOolmUw==
+  version "23.3.0"
+  resolved "https://registry.yarnpkg.com/stripe/-/stripe-23.3.0.tgz#f752bd6a37dcd54050bae7b2bbd56329178917e4"
+  integrity sha512-bRi5Ow6G0/d+S+lOhlLnpMUqg5j0ZmW/64/GO+Y37VuJghaRctpF0ypnUcC9WKlFczzyFOgZImZsEfR6PPXG6w==
 
 strtok3@^10.3.4:
   version "10.3.5"
@@ -12522,9 +12523,9 @@ tar-stream@2.2.0:
     readable-stream "^3.1.1"
 
 tar@7.5.22, tar@^8.0.0:
-  version "8.1.5"
-  resolved "https://registry.yarnpkg.com/tar/-/tar-8.1.5.tgz#3b5e67e1ba9648713ae391c03377936798958fee"
-  integrity sha512-59kJNNa8gqGzB/R+qFijxZx6HY0ItDoEutkEG9BY00b4vbJ9F3QdP4jLg9LkP6sG0fPSBL9wVSCrEhFRHEbjaA==
+  version "8.1.7"
+  resolved "https://registry.yarnpkg.com/tar/-/tar-8.1.7.tgz#789859bb91ca240c6630f716afe5c1d145d63444"
+  integrity sha512-3UV/00hTZUoslA2syKZQlFlQwxNwy40Qcy3YCKBV3dOCkhbseSsF3GtTRXoFAoJXFtfm7QrBM0nkfj0CQED+AQ==
 
 tarn@^3.1.0:
   version "3.1.2"
@@ -12828,10 +12829,10 @@ undici-types@~8.9.0:
   resolved "https://registry.yarnpkg.com/undici-types/-/undici-types-8.9.0.tgz#e240d97c8b5d85e5347ce73d25865c7906c1ec9f"
   integrity sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==
 
-undici@8.12.4:
-  version "8.12.4"
-  resolved "https://registry.yarnpkg.com/undici/-/undici-8.12.4.tgz#0c0cabeafd9a9c3139f9ace62ee9436c0d355c72"
-  integrity sha512-8Mx+uNKKER2bA4AdtedkqRbwUCIJFr2nJckXRe5yrDqzePqwLP7VNcctN8/XdmDSbF7mS+jJKIszlL+vbam1VA==
+undici@8.13.0:
+  version "8.13.0"
+  resolved "https://registry.yarnpkg.com/undici/-/undici-8.13.0.tgz#85e27fdf76a2d38aeab49fb1993523cf3d60e460"
+  integrity sha512-mxbeyRlRhHUTWE1zf/FwDOXTKMhE1vMQRz/o2oOir/5fIWsB79TeZrByMkj019EdDuxPg03jprCjFLxLkmxTCQ==
 
 undici@^6.28.0:
   version "6.29.1"
@@ -13087,10 +13088,10 @@ vfile@^6.0.0:
     "@types/unist" "^3.0.0"
     vfile-message "^4.0.0"
 
-vite@6.4.5:
-  version "6.4.5"
-  resolved "https://registry.yarnpkg.com/vite/-/vite-6.4.5.tgz#8da9987120422f92e432b6d25535b82cee867dad"
-  integrity sha512-4enwjFfi4IwtEh0w+jPzpLVOFQiPHmmzPxcHXQOyEur47o6u0jE573DmGpjA+7irXoMLYRZD5ZaFUEneS3abPg==
+vite@6.4.6:
+  version "6.4.6"
+  resolved "https://registry.yarnpkg.com/vite/-/vite-6.4.6.tgz#52fc46a50b53ed4775ac4b2c685d3cd0dfe38f8f"
+  integrity sha512-RtsraAwEG68idOA6iUOoIpOlcSKROnf815aIq9qHTSrDNpLoBrBa12suyfcEd8qn0xwOVQI1Yhm1GbmTjF600A==
   dependencies:
     esbuild "^0.25.0"
     fdir "^6.4.4"
@@ -13347,7 +13348,12 @@ write-file-atomic@^5.0.1:
     imurmurhash "^0.1.4"
     signal-exit "^4.0.1"
 
-ws@8.21.2, ws@^8.19.0, ws@^8.23.0:
+ws@8.23.0, ws@^8.23.0:
+  version "8.23.2"
+  resolved "https://registry.yarnpkg.com/ws/-/ws-8.23.2.tgz#89f3d8190079bc1ee97e093d4c8954feb5df523b"
+  integrity sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==
+
+ws@^8.19.0:
   version "8.23.1"
   resolved "https://registry.yarnpkg.com/ws/-/ws-8.23.1.tgz#7e32c1948f0a77872fa2fd0580970683986b5fdc"
   integrity sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==
