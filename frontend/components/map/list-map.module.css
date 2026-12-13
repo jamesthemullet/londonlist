@@ -1,0 +1,12 @@
+.container {
+  height: 360px;
+  width: 100%;
+}
+
+.popupStatusDone {
+  color: var(--ink);
+}
+
+.popupStatusTodo {
+  color: #b3321a;
+}
