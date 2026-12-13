@@ -81,7 +81,7 @@ export default function Home() {
     fetch(`${API_URL}/api/lists/public`)
       .then((res) => res.json())
       .then((json) => setPublicLists(json.data ?? []))
-      .catch(() => {});
+      .catch((err) => console.error('[homepage] failed to load public lists', err));
   }, []);
 
   return (
@@ -110,10 +110,8 @@ export default function Home() {
           content="Add places, track visits, and share your London adventures. Free to use."
         />
         <meta name="twitter:image" key="twitter:image" content={OG_IMAGE} />
-        {buildWebSiteJsonLd(SITE_URL) && (
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(buildWebSiteJsonLd(SITE_URL)) }} />
-        )}
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(buildWebSiteJsonLd(SITE_URL)) }} />
       </Head>
       <div className={styles.main}>
         {user ? (
@@ -185,7 +183,7 @@ function LoggedOutHero() {
       .then((json: SiteStats) => {
         if (json.userCount > 0 || json.placeCount > 0) setStats(json);
       })
-      .catch(() => {});
+      .catch((err) => console.error('[homepage] failed to load stats', err));
   }, []);
 
   return (
