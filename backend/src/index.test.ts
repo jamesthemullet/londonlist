@@ -562,6 +562,7 @@ describe('GraphQL resolvers — ownership checks', () => {
         findOne: jest.fn().mockResolvedValue(options.sourceList ?? null),
         findMany: jest.fn().mockResolvedValue(options.existingLists ?? []),
         create: jest.fn().mockResolvedValue({ documentId: 'new-list' }),
+        update: jest.fn().mockResolvedValue({}),
       };
       const listItemDocuments = {
         findMany: jest.fn().mockResolvedValue([]),
@@ -650,6 +651,48 @@ describe('GraphQL resolvers — ownership checks', () => {
         extensions: { code: 'FREE_LIST_LIMIT_REACHED' },
       });
       expect(strapi.listDocuments.create).not.toHaveBeenCalled();
+    });
+
+    it('increments copyCount on the source list after a successful copy', async () => {
+      const strapi = strapiFor({
+        sourceUser: { id: 2, username: 'bob' },
+        sourceList: { user: { id: 2 }, isPublic: true, name: 'Public List', copyCount: 2 },
+      });
+      const resolvers = getResolvers(strapi);
+
+      await resolvers.Mutation.copyPublicList.resolve(
+        null,
+        { sourceDocumentId: 'list-1', sourceUsername: 'bob' },
+        context,
+      );
+
+      expect(strapi.listDocuments.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          documentId: 'list-1',
+          data: expect.objectContaining({ copyCount: 3 }),
+        }),
+      );
+    });
+
+    it('increments copyCount from 0 when the source list has no existing copyCount', async () => {
+      const strapi = strapiFor({
+        sourceUser: { id: 2, username: 'bob' },
+        sourceList: { user: { id: 2 }, isPublic: true, name: 'Public List' },
+      });
+      const resolvers = getResolvers(strapi);
+
+      await resolvers.Mutation.copyPublicList.resolve(
+        null,
+        { sourceDocumentId: 'list-1', sourceUsername: 'bob' },
+        context,
+      );
+
+      expect(strapi.listDocuments.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          documentId: 'list-1',
+          data: expect.objectContaining({ copyCount: 1 }),
+        }),
+      );
     });
   });
 });

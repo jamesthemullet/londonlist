@@ -24,6 +24,7 @@ type List = {
   description?: string | null;
   isPublic: boolean;
   viewCount: number;
+  copyCount: number;
   itemCount: number;
   completedCount: number;
 };
@@ -39,6 +40,7 @@ const LIST_FIELDS_FRAGMENT = gql`
     description
     isPublic
     viewCount
+    copyCount
   }
 `;
 
@@ -86,6 +88,28 @@ function ProStatsCard({ lists, isPro }: { lists: List[]; isPro: boolean }) {
   if (isPro && !hasPublicLists && totalItems === 0) return null;
 
   if (!isPro) {
+    const totalViews = publicLists.reduce((sum, l) => sum + (l.viewCount ?? 0), 0);
+
+    if (totalViews > 0) {
+      const listWord = publicLists.length === 1 ? 'list' : 'lists';
+      const hasOrHave = publicLists.length === 1 ? 'has' : 'have';
+      return (
+        <aside className={styles.statsCard} aria-label="List analytics">
+          <p className={styles.statsLockedText}>
+            Your public {listWord} {hasOrHave} been viewed{' '}
+            <strong>{totalViews.toLocaleString()}</strong>{' '}
+            {totalViews === 1 ? 'time' : 'times'} in total.
+          </p>
+          <p className={styles.statsLockedText}>
+            <Link href="/pricing" className={styles.statsUpgradeLink}>
+              Upgrade to Pro
+            </Link>{' '}
+            to unlock per-list analytics and see your most-viewed list.
+          </p>
+        </aside>
+      );
+    }
+
     return (
       <aside className={styles.statsCard} aria-label="List analytics">
         <p className={styles.statsLockedText}>
@@ -101,6 +125,7 @@ function ProStatsCard({ lists, isPro }: { lists: List[]; isPro: boolean }) {
   const totalCompleted = lists.reduce((sum, l) => sum + (l.completedCount ?? 0), 0);
   const completionRate = totalItems > 0 ? Math.round((totalCompleted / totalItems) * 100) : 0;
   const totalViews = publicLists.reduce((sum, l) => sum + (l.viewCount ?? 0), 0);
+  const totalCopies = publicLists.reduce((sum, l) => sum + (l.copyCount ?? 0), 0);
   const topList =
     publicLists.length > 1
       ? publicLists.reduce((best, l) =>
@@ -144,6 +169,12 @@ function ProStatsCard({ lists, isPro }: { lists: List[]; isPro: boolean }) {
                 ({topList.viewCount?.toLocaleString()} views)
               </span>
             </dd>
+          </div>
+        )}
+        {totalCopies > 0 && (
+          <div className={styles.statItem}>
+            <dt className={styles.statLabel}>Times copied</dt>
+            <dd className={styles.statValue}>{totalCopies.toLocaleString()}</dd>
           </div>
         )}
       </dl>
@@ -228,14 +259,10 @@ export default function MyListPage() {
     }
   }, [listsLoading, lists.length, initialized, user, createList]);
 
-  useEffect(() => {
-    if (lists.length > 0 && !activeListId) {
-      setActiveListId(lists[0].documentId);
-    }
-    if (activeListId && lists.length > 0 && !lists.find((l) => l.documentId === activeListId)) {
-      setActiveListId(lists[0].documentId);
-    }
-  }, [lists, activeListId]);
+  const resolvedActiveListId =
+    activeListId && lists.some((l) => l.documentId === activeListId)
+      ? activeListId
+      : lists[0]?.documentId ?? null;
 
   useEffect(() => {
     if (isCreatingNew) newListInputRef.current?.focus();
@@ -245,8 +272,9 @@ export default function MyListPage() {
     if (isRenaming) renameInputRef.current?.focus();
   }, [isRenaming]);
 
-  const activeList = lists.find((l) => l.documentId === activeListId) ?? null;
+  const activeList = lists.find((l) => l.documentId === resolvedActiveListId) ?? null;
   const isAtListLimit = !user?.isPro && lists.length >= freeListLimit;
+  const isNearListLimit = !user?.isPro && lists.length > 0 && lists.length === freeListLimit - 1;
   const activeItemCount = activeList?.itemCount ?? 0;
 
   const handleOpenNewList = () => {
@@ -512,14 +540,29 @@ export default function MyListPage() {
               <p className={styles.panelText}>
                 <span className={styles.viewCountNumber}>{activeList.viewCount ?? 0}</span>{' '}
                 {activeList.viewCount === 1 ? 'view' : 'views'}
+                {(activeList.copyCount ?? 0) > 0 && (
+                  <>
+                    {' · '}
+                    <span className={styles.viewCountNumber}>{activeList.copyCount}</span>{' '}
+                    {activeList.copyCount === 1 ? 'copy' : 'copies'}
+                  </>
+                )}
               </p>
             ) : (
-              <p className={styles.panelText}>
-                <Link href="/pricing" className={styles.inlineLink}>
-                  Upgrade to Pro
-                </Link>{' '}
-                to see how many times your list has been viewed.
-              </p>
+              <>
+                {(activeList.copyCount ?? 0) > 0 && (
+                  <p className={styles.panelText}>
+                    <span className={styles.viewCountNumber}>{activeList.copyCount}</span>{' '}
+                    {activeList.copyCount === 1 ? 'person copied' : 'people copied'} this list.
+                  </p>
+                )}
+                <p className={styles.panelText}>
+                  <Link href="/pricing" className={styles.inlineLink}>
+                    Upgrade to Pro
+                  </Link>{' '}
+                  to see how many times your list has been viewed.
+                </p>
+              </>
             )}
           </>
         ) : (
@@ -592,6 +635,18 @@ export default function MyListPage() {
           )}
         </div>
 
+        {isNearListLimit && (
+          <div className={styles.nearLimitBanner} role="status" aria-label="Approaching list limit">
+            <span className={styles.nearLimitText}>
+              You&rsquo;ve used {lists.length} of {freeListLimit} lists on the free plan — 1 slot remaining.{' '}
+              <Link href="/pricing" className={styles.nearLimitLink}>
+                Upgrade to Pro
+              </Link>{' '}
+              for unlimited lists.
+            </span>
+          </div>
+        )}
+
         <div className={styles.tabs} role="tablist" aria-label="Your lists">
           {lists.map((list) => (
             <button
@@ -599,8 +654,8 @@ export default function MyListPage() {
               id={`tab-${list.documentId}`}
               type="button"
               role="tab"
-              aria-selected={list.documentId === activeListId}
-              className={list.documentId === activeListId ? styles.tabActive : styles.tab}
+              aria-selected={list.documentId === resolvedActiveListId}
+              className={list.documentId === resolvedActiveListId ? styles.tabActive : styles.tab}
               onClick={() => {
                 setActiveListId(list.documentId);
                 setIsRenaming(false);
@@ -673,7 +728,7 @@ export default function MyListPage() {
         )}
 
         {activeList && (
-          <div role="tabpanel" aria-labelledby={`tab-${activeListId}`}>
+          <div role="tabpanel" aria-labelledby={`tab-${resolvedActiveListId}`}>
             <MyList
               listId={activeList.documentId}
               listName={activeList.name}

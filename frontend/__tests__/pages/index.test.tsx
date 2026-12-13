@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { useQuery } from '@apollo/client/react';
-import Home, { buildWebSiteJsonLd } from '../../pages/index';
+import Home, { buildWebSiteJsonLd, formatStatNumber } from '../../pages/index';
 
 jest.mock('@apollo/client/react', () => ({
   useQuery: jest.fn(),
@@ -49,6 +49,14 @@ function mockFetch(data: object, ok = true) {
     ok,
     json: () => Promise.resolve(data),
   } as Response);
+}
+
+function mockFetchByUrl(urlMap: Record<string, object>) {
+  global.fetch = jest.fn().mockImplementation((url: string) => {
+    const match = Object.keys(urlMap).find((k) => url.includes(k));
+    const data = match ? urlMap[match] : {};
+    return Promise.resolve({ ok: true, json: () => Promise.resolve(data) } as Response);
+  });
 }
 
 function mockListQueries({
@@ -441,6 +449,101 @@ describe('Home page — welcome back banner', () => {
 
     const banner = screen.getByText("You're 1 place from 50% of your list.").closest('a');
     expect(banner).toHaveAttribute('href', '/my-list');
+  });
+});
+
+describe('Home page — site stats strip', () => {
+  beforeEach(() => {
+    mockUseAppContext.mockReturnValue({ user: null, setUser: jest.fn(), initialized: true });
+  });
+
+  it('renders stat numbers and labels when the stats API returns data', async () => {
+    mockFetchByUrl({
+      '/api/stats': { publicListCount: 42, placeCount: 1234, userCount: 89 },
+      '/api/lists/public': { data: [] },
+    });
+
+    render(<Home />);
+
+    await waitFor(() => {
+      expect(screen.getByText('89')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('London explorers')).toBeInTheDocument();
+    expect(screen.getByText('42')).toBeInTheDocument();
+    expect(screen.getByText('Public lists shared')).toBeInTheDocument();
+    expect(screen.getByText('Places tracked')).toBeInTheDocument();
+  });
+
+  it('does not render the stats strip when the API returns zeros', async () => {
+    mockFetchByUrl({
+      '/api/stats': { publicListCount: 0, placeCount: 0, userCount: 0 },
+      '/api/lists/public': { data: [] },
+    });
+
+    render(<Home />);
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalled();
+    });
+
+    expect(screen.queryByText('London explorers')).not.toBeInTheDocument();
+  });
+
+  it('does not render the stats strip when the API call fails', async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error('network error'));
+
+    render(<Home />);
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalled();
+    });
+
+    expect(screen.queryByText('London explorers')).not.toBeInTheDocument();
+  });
+
+  it('does not show the stats strip for logged-in users', async () => {
+    mockUseAppContext.mockReturnValue({
+      user: { id: '1', documentId: 'u1', email: 'a@b.com', username: 'alice', isPro: false },
+      setUser: jest.fn(),
+      initialized: true,
+    });
+    mockFetchByUrl({
+      '/api/stats': { publicListCount: 10, placeCount: 500, userCount: 50 },
+      '/api/lists/public': { data: [] },
+    });
+
+    render(<Home />);
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalled();
+    });
+
+    expect(screen.queryByText('London explorers')).not.toBeInTheDocument();
+  });
+});
+
+describe('formatStatNumber', () => {
+  it('returns the number as a string for values under 1000', () => {
+    expect(formatStatNumber(0)).toBe('0');
+    expect(formatStatNumber(42)).toBe('42');
+    expect(formatStatNumber(999)).toBe('999');
+  });
+
+  it('returns locale-formatted number for values under 1000', () => {
+    expect(formatStatNumber(123)).toBe('123');
+  });
+
+  it('returns "1k+" for 1000', () => {
+    expect(formatStatNumber(1000)).toBe('1k+');
+  });
+
+  it('returns "2k+" for 2500', () => {
+    expect(formatStatNumber(2500)).toBe('2k+');
+  });
+
+  it('returns "10k+" for 10000', () => {
+    expect(formatStatNumber(10000)).toBe('10k+');
   });
 });
 

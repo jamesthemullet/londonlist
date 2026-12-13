@@ -85,6 +85,39 @@
   outline-offset: 2px;
 }
 
+/* ── Near-limit nudge banner ────────────────────────────────── */
+
+.nearLimitBanner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 3rem;
+  background: #fff8e1;
+  border-bottom: 2px solid #f0c040;
+}
+
+.nearLimitText {
+  font-size: 0.875rem;
+  color: #7a4f00;
+}
+
+.nearLimitLink {
+  font-weight: 700;
+  color: #7a4f00;
+  text-decoration: underline;
+}
+
+.nearLimitLink:focus-visible {
+  outline: 2px solid #7a4f00;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .nearLimitBanner {
+    padding: 0.75rem 1rem;
+  }
+}
+
 /* ── Tab strip ─────────────────────────────────────────────── */
 
 .tabs {

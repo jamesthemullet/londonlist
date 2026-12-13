@@ -1,6 +1,8 @@
 import { FREE_LIST_LIMIT, FREE_ITEM_LIMIT } from './lib/plan-limits';
 import { findUserByUsername } from './lib/find-user-by-username';
 import { isOwnedBy, assertOwned } from './lib/ownership';
+import { toUniquePlaces } from './lib/to-unique-places';
+import { throwLimitError } from './lib/limit-error';
 
 export { isOwnedBy };
 
@@ -66,6 +68,7 @@ export default {
           name: String!
           isPublic: Boolean!
           viewCount: Int
+          copyCount: Int
           description: String
           itemCount: Int
           completedCount: Int
@@ -142,31 +145,16 @@ export default {
                 limit: AREA_CAP * 3,
               });
 
-              const seen = new Set<string>();
-              const places: Array<{
-                osm_id: string;
-                name: string;
-                category: string | null;
-                area: string | null;
-                lat: number | null;
-                lng: number | null;
-              }> = [];
+              const places = items.map((item) => ({
+                osm_id: item.osm_id,
+                name: item.name,
+                category: item.category ?? null,
+                area: item.area ?? null,
+                lat: item.lat ?? null,
+                lng: item.lng ?? null,
+              }));
 
-              for (const item of items) {
-                if (seen.has(item.osm_id)) continue;
-                seen.add(item.osm_id);
-                places.push({
-                  osm_id: item.osm_id,
-                  name: item.name,
-                  category: item.category ?? null,
-                  area: item.area ?? null,
-                  lat: item.lat ?? null,
-                  lng: item.lng ?? null,
-                });
-                if (places.length >= AREA_CAP) break;
-              }
-
-              return places;
+              return toUniquePlaces(places, AREA_CAP);
             },
           },
           relatedPlaces: {
@@ -189,23 +177,15 @@ export default {
                 sort: 'createdAt:desc',
               });
 
-              const seen = new Set<string>();
-              const results: { osm_id: string; name: string; category: string | null; lat: number | null; lng: number | null }[] = [];
-              for (const item of candidates) {
-                if (!seen.has(item.osm_id)) {
-                  seen.add(item.osm_id);
-                  results.push({
-                    osm_id: item.osm_id,
-                    name: item.name,
-                    category: item.category ?? null,
-                    lat: item.lat ?? null,
-                    lng: item.lng ?? null,
-                  });
-                  if (results.length >= cap) break;
-                }
-              }
+              const results = candidates.map((item) => ({
+                osm_id: item.osm_id,
+                name: item.name,
+                category: item.category ?? null,
+                lat: item.lat ?? null,
+                lng: item.lng ?? null,
+              }));
 
-              return results;
+              return toUniquePlaces(results, cap);
             },
           },
           allPlaces: {
@@ -218,24 +198,16 @@ export default {
                 limit: cap * 3,
               });
 
-              const seen = new Set<string>();
-              const places: { osm_id: string; name: string; category: string | null; area: string | null; lat: number | null; lng: number | null }[] = [];
+              const places = items.map((item) => ({
+                osm_id: item.osm_id,
+                name: item.name,
+                category: item.category ?? null,
+                area: item.area ?? null,
+                lat: item.lat ?? null,
+                lng: item.lng ?? null,
+              }));
 
-              for (const item of items) {
-                if (seen.has(item.osm_id)) continue;
-                seen.add(item.osm_id);
-                places.push({
-                  osm_id: item.osm_id,
-                  name: item.name,
-                  category: item.category ?? null,
-                  area: item.area ?? null,
-                  lat: item.lat ?? null,
-                  lng: item.lng ?? null,
-                });
-                if (places.length >= cap) break;
-              }
-
-              return places;
+              return toUniquePlaces(places, cap);
             },
           },
           listItems: {
@@ -358,11 +330,7 @@ export default {
                     fields: ['documentId'],
                   });
                   if (existingItems.length >= FREE_ITEM_LIMIT) {
-                    const err = new Error('Free plan item limit reached') as Error & {
-                      extensions?: Record<string, unknown>;
-                    };
-                    err.extensions = { code: 'FREE_ITEM_LIMIT_REACHED' };
-                    throw err;
+                    throwLimitError('Free plan item limit reached', 'FREE_ITEM_LIMIT_REACHED');
                   }
                 }
               }
@@ -417,11 +385,7 @@ export default {
               });
 
               if (!fullUser?.isPro && existingLists.length >= FREE_LIST_LIMIT) {
-                const err = new Error('Free plan limit reached') as Error & {
-                  extensions?: Record<string, unknown>;
-                };
-                err.extensions = { code: 'FREE_LIST_LIMIT_REACHED' };
-                throw err;
+                throwLimitError('Free plan limit reached', 'FREE_LIST_LIMIT_REACHED');
               }
 
               // On first list creation, migrate any pre-existing unassigned items into it. They are
@@ -539,11 +503,7 @@ export default {
               });
 
               if (!fullUser?.isPro && existingLists.length >= FREE_LIST_LIMIT) {
-                const err = new Error('Free plan list limit reached') as Error & {
-                  extensions?: Record<string, unknown>;
-                };
-                err.extensions = { code: 'FREE_LIST_LIMIT_REACHED' };
-                throw err;
+                throwLimitError('Free plan list limit reached', 'FREE_LIST_LIMIT_REACHED');
               }
 
               const typedSourceList = sourceList as typeof sourceList & {
@@ -585,6 +545,11 @@ export default {
                   });
                 }),
               );
+
+              await strapi.documents('api::list.list').update({
+                documentId: args.sourceDocumentId,
+                data: { copyCount: ((sourceList as { copyCount?: number }).copyCount ?? 0) + 1 } as unknown as never,
+              });
 
               return {
                 ...newList,

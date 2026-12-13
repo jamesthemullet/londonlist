@@ -62,6 +62,17 @@ function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
 
+type SiteStats = {
+  publicListCount: number;
+  placeCount: number;
+  userCount: number;
+};
+
+export function formatStatNumber(n: number): string {
+  if (n >= 1000) return `${Math.floor(n / 1000).toLocaleString()}k+`;
+  return n.toLocaleString();
+}
+
 export default function Home() {
   const { user } = useAppContext();
   const [publicLists, setPublicLists] = useState<PublicList[]>([]);
@@ -145,7 +156,38 @@ export default function Home() {
 const FEATURED_TEMPLATE_IDS = ['london-weekend-icons', 'london-museum-trail', 'london-food-trail'];
 const FEATURED_TEMPLATES = TEMPLATES.filter((t) => FEATURED_TEMPLATE_IDS.includes(t.id));
 
+const STAT_ITEMS = [
+  { key: 'userCount' as const, label: 'London explorers' },
+  { key: 'publicListCount' as const, label: 'Public lists shared' },
+  { key: 'placeCount' as const, label: 'Places tracked' },
+];
+
+function SiteStatsStrip({ stats }: { stats: SiteStats | null }) {
+  if (!stats) return null;
+  return (
+    <section className={styles.statsStrip} aria-label="London List by the numbers">
+      {STAT_ITEMS.map(({ key, label }) => (
+        <div key={key} className={styles.statCell}>
+          <span className={styles.statNumber}>{formatStatNumber(stats[key])}</span>
+          <span className={styles.statLabel}>{label}</span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function LoggedOutHero() {
+  const [stats, setStats] = useState<SiteStats | null>(null);
+
+  useEffect(() => {
+    fetch(`${API_URL}/api/stats`)
+      .then((res) => res.json())
+      .then((json: SiteStats) => {
+        if (json.userCount > 0 || json.placeCount > 0) setStats(json);
+      })
+      .catch(() => {});
+  }, []);
+
   return (
     <>
       <section className={styles.heroGrid}>
@@ -185,6 +227,8 @@ function LoggedOutHero() {
           </div>
         ))}
       </section>
+
+      <SiteStatsStrip stats={stats} />
 
       <section className={styles.section} aria-label="Starter Lists">
         <div className={styles.sectionHeader}>
