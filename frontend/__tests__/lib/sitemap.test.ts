@@ -77,9 +77,10 @@ describe("buildSitemapEntries", () => {
 	it("returns only static pages when the list is empty", () => {
 		const entries = buildSitemapEntries([]);
 		// homepage, explore, templates, N template detail pages, pricing, faq, register,
-		// area index, N area detail pages, N category pages (login removed — noindex)
+		// privacy-policy, terms-of-service, area index, N area detail pages, N category pages
+		// (login removed — noindex)
 		const expectedStatic =
-			6 +
+			8 +
 			TEMPLATES.length +
 			1 +
 			Object.keys(AREA_META).length +
@@ -94,7 +95,7 @@ describe("buildSitemapEntries", () => {
 		];
 		const entries = buildSitemapEntries(lists);
 		const expectedStatic =
-			6 +
+			8 +
 			TEMPLATES.length +
 			1 +
 			Object.keys(AREA_META).length +

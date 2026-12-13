@@ -69,6 +69,32 @@
   color: var(--accent);
 }
 
+.legalNav {
+  display: flex;
+  gap: 1.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1rem 3rem 0;
+  flex-wrap: wrap;
+}
+
+.legalLink {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: var(--on-slab-faint);
+}
+
+.legalLink:hover {
+  color: var(--on-slab-muted);
+}
+
+.legalLink:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .copy {
   max-width: 1200px;
   margin: 0 auto;
