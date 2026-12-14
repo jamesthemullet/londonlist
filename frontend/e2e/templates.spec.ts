@@ -8,6 +8,7 @@ const FIRST_TEMPLATE_ID = 'london-weekend-icons';
 const FIRST_TEMPLATE_NAME = 'London Weekend Icons';
 
 const MOCK_USER = {
+  __typename: 'UsersPermissionsMe',
   id: '1',
   documentId: 'doc_abc123',
   username: 'testuser',
