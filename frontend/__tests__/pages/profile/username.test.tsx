@@ -142,13 +142,13 @@ describe('ProfilePage — found state with lists', () => {
 
 describe('ProfilePage — found state with no lists', () => {
   it('renders an empty state message when the user has no public lists', () => {
-    const data = { username: 'alice', lists: [] };
+    const data = { username: 'alice', lists: [] as { documentId: string; name: string; itemCount: number; completedCount: number }[] };
     render(<ProfilePage profileData={data} username="alice" />);
     expect(screen.getByText('No public lists yet.')).toBeInTheDocument();
   });
 
   it('renders zero stats when there are no lists', () => {
-    const data = { username: 'alice', lists: [] };
+    const data = { username: 'alice', lists: [] as { documentId: string; name: string; itemCount: number; completedCount: number }[] };
     render(<ProfilePage profileData={data} username="alice" />);
     expect(screen.getByText(/0 public lists/)).toBeInTheDocument();
     expect(screen.getByText(/0 places/)).toBeInTheDocument();

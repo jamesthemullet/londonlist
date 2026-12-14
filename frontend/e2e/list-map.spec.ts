@@ -16,7 +16,7 @@ const MOCK_LIST = {
   __typename: 'ListEntity',
   documentId: 'list_abc123',
   name: 'My List',
-  description: null,
+  description: null as string | null,
   isPublic: false,
   viewCount: 0,
   itemCount: 2,
@@ -30,8 +30,8 @@ const MOCK_ITEM_TODO = {
   category: 'museum',
   completed: false,
   osm_id: 'node/123',
-  visitedAt: null,
-  notes: null,
+  visitedAt: null as string | null,
+  notes: null as string | null,
   lat: 51.5076,
   lng: -0.0994,
 };
@@ -44,7 +44,7 @@ const MOCK_ITEM_DONE = {
   completed: true,
   osm_id: 'node/456',
   visitedAt: '2026-01-01T00:00:00.000Z',
-  notes: null,
+  notes: null as string | null,
   lat: 51.5055,
   lng: -0.091,
 };

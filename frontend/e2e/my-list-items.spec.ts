@@ -17,7 +17,7 @@ const MOCK_LIST = {
   __typename: 'ListEntity',
   documentId: 'list_abc123',
   name: 'My List',
-  description: null,
+  description: null as string | null,
   isPublic: false,
   viewCount: 0,
   itemCount: 1,
@@ -31,10 +31,10 @@ const MOCK_ITEM = {
   category: 'museum',
   completed: false,
   osm_id: 'node/123',
-  visitedAt: null,
-  notes: null,
-  lat: null,
-  lng: null,
+  visitedAt: null as string | null,
+  notes: null as string | null,
+  lat: null as number | null,
+  lng: null as number | null,
 };
 
 const PHOTON_FEATURE = {

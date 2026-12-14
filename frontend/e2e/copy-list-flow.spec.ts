@@ -16,7 +16,7 @@ const MOCK_LIST = {
   __typename: 'ListEntity',
   documentId: 'list_abc123',
   name: 'My List',
-  description: null,
+  description: null as string | null,
   isPublic: false,
   viewCount: 0,
   itemCount: 0,

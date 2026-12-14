@@ -8,8 +8,8 @@ const BASE_ITEM = {
   category: 'museum',
   completed: false,
   osm_id: '123',
-  visitedAt: null,
-  notes: null,
+  visitedAt: null as string | null,
+  notes: null as string | null,
 };
 
 function makeProps(overrides?: Partial<typeof BASE_ITEM>) {

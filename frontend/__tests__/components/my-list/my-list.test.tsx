@@ -60,7 +60,7 @@ const mockUseMutation = useMutation as unknown as jest.Mock;
 
 const NOOP_MUTATION = [jest.fn(), {}];
 
-function makeItem(overrides: Partial<{
+type TestItem = {
   documentId: string;
   name: string;
   category: string | null;
@@ -68,7 +68,10 @@ function makeItem(overrides: Partial<{
   osm_id: string;
   visitedAt: string | null;
   notes: string | null;
-}> = {}) {
+  lat: number | null;
+  lng: number | null;
+};
+function makeItem(overrides: Partial<TestItem> = {}): TestItem {
   return {
     documentId: 'item-1',
     name: 'British Museum',

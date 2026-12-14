@@ -115,13 +115,13 @@ describe('ExplorePage — item counts', () => {
   });
 
   it('shows singular "place" when item count is 1', () => {
-    const singleItem = [{ ...LISTS[0], itemCount: 1, categories: [] }];
+    const singleItem = [{ ...LISTS[0], itemCount: 1, categories: [] as string[] }];
     render(<ExplorePage lists={singleItem} />);
     expect(screen.getByText('1 place')).toBeInTheDocument();
   });
 
   it('does not show item count for lists with 0 items', () => {
-    const emptyList = [{ ...LISTS[0], itemCount: 0, categories: [] }];
+    const emptyList = [{ ...LISTS[0], itemCount: 0, categories: [] as string[] }];
     render(<ExplorePage lists={emptyList} />);
     expect(screen.queryByText(/\d+ place/)).not.toBeInTheDocument();
   });
@@ -146,7 +146,7 @@ describe('ExplorePage — item counts', () => {
   });
 
   it('does not show category line when categories array is empty', () => {
-    const noCategories = [{ ...LISTS[0], categories: [] }];
+    const noCategories = [{ ...LISTS[0], categories: [] as string[] }];
     render(<ExplorePage lists={noCategories} />);
     // No category text like "park · museum" should appear in a card
     expect(screen.queryByText(/·/)).not.toBeInTheDocument();
@@ -162,19 +162,19 @@ describe('ExplorePage — view counts', () => {
   });
 
   it('shows singular "view" when view count is 1', () => {
-    const oneView = [{ ...LISTS[0], viewCount: 1, categories: [] }];
+    const oneView = [{ ...LISTS[0], viewCount: 1, categories: [] as string[] }];
     render(<ExplorePage lists={oneView} />);
     expect(screen.getByText('1 view')).toBeInTheDocument();
   });
 
   it('does not show view count when viewCount is 0', () => {
-    const noViews = [{ ...LISTS[0], viewCount: 0, categories: [] }];
+    const noViews = [{ ...LISTS[0], viewCount: 0, categories: [] as string[] }];
     render(<ExplorePage lists={noViews} />);
     expect(screen.queryByText(/^\d+ views?$/)).not.toBeInTheDocument();
   });
 
   it('does not show view count when viewCount is missing', () => {
-    const noViewCount = [{ documentId: 'x', name: 'A List', username: 'u', itemCount: 2, categories: [] }];
+    const noViewCount = [{ documentId: 'x', name: 'A List', username: 'u', itemCount: 2, categories: [] as string[] }];
     render(<ExplorePage lists={noViewCount} />);
     expect(screen.queryByText(/^\d+ views?$/)).not.toBeInTheDocument();
   });
@@ -191,7 +191,7 @@ describe('ExplorePage — category filter', () => {
   });
 
   it('does not render category filter when no lists have categories', () => {
-    const noCatLists = LISTS.map((l) => ({ ...l, categories: [] }));
+    const noCatLists = LISTS.map((l) => ({ ...l, categories: [] as string[] }));
     render(<ExplorePage lists={noCatLists} />);
     expect(screen.queryByRole('button', { name: 'All' })).not.toBeInTheDocument();
   });
@@ -430,7 +430,7 @@ describe('deriveAllCategories', () => {
   });
 
   it('returns empty array when no lists have categories', () => {
-    const noCats = LISTS.map((l) => ({ ...l, categories: [] }));
+    const noCats = LISTS.map((l) => ({ ...l, categories: [] as string[] }));
     expect(deriveAllCategories(noCats)).toEqual([]);
   });
 
@@ -441,9 +441,9 @@ describe('deriveAllCategories', () => {
 
 describe('sortLists', () => {
   const input = [
-    { documentId: 'a', name: 'Zoos', username: 'x', itemCount: 2, viewCount: 50, categories: [] },
-    { documentId: 'b', name: 'Art Galleries', username: 'y', itemCount: 10, viewCount: 10, categories: [] },
-    { documentId: 'c', name: 'Markets', username: 'z', itemCount: 5, viewCount: 200, categories: [] },
+    { documentId: 'a', name: 'Zoos', username: 'x', itemCount: 2, viewCount: 50, categories: [] as string[] },
+    { documentId: 'b', name: 'Art Galleries', username: 'y', itemCount: 10, viewCount: 10, categories: [] as string[] },
+    { documentId: 'c', name: 'Markets', username: 'z', itemCount: 5, viewCount: 200, categories: [] as string[] },
   ];
 
   it('sorts by most-places descending', () => {
@@ -468,8 +468,8 @@ describe('sortLists', () => {
 
   it('treats missing viewCount as 0 for most-viewed', () => {
     const withMissing = [
-      { documentId: 'a', name: 'A', username: 'x', itemCount: 1, categories: [] },
-      { documentId: 'b', name: 'B', username: 'y', itemCount: 1, viewCount: 5, categories: [] },
+      { documentId: 'a', name: 'A', username: 'x', itemCount: 1, categories: [] as string[] },
+      { documentId: 'b', name: 'B', username: 'y', itemCount: 1, viewCount: 5, categories: [] as string[] },
     ];
     const result = sortLists(withMissing, 'most-viewed');
     expect(result[0].viewCount).toBe(5);
@@ -487,8 +487,8 @@ describe('sortLists', () => {
 
   it('handles ties in itemCount by preserving relative order for most-places', () => {
     const tied = [
-      { documentId: 'x', name: 'B', username: 'u', itemCount: 5, categories: [] },
-      { documentId: 'y', name: 'A', username: 'u', itemCount: 5, categories: [] },
+      { documentId: 'x', name: 'B', username: 'u', itemCount: 5, categories: [] as string[] },
+      { documentId: 'y', name: 'A', username: 'u', itemCount: 5, categories: [] as string[] },
     ];
     const result = sortLists(tied, 'most-places');
     expect(result.map((l) => l.itemCount)).toEqual([5, 5]);
@@ -657,7 +657,7 @@ describe('buildExplorePageJsonLd', () => {
   it('excludes lists without a username', () => {
     const listsWithNull = [
       ...LISTS,
-      { documentId: 'doc-anon', name: 'Anon list', username: null, itemCount: 2, categories: [] },
+      { documentId: 'doc-anon', name: 'Anon list', username: null as string | null, itemCount: 2, categories: [] as string[] },
     ];
     const result = buildExplorePageJsonLd(listsWithNull, SITE_URL) as Record<string, unknown>;
     const parts = result.hasPart as Array<Record<string, unknown>>;
@@ -674,9 +674,9 @@ describe('buildExplorePageJsonLd', () => {
 
 describe('sortLists — featured-first ordering', () => {
   const base = [
-    { documentId: 'a', name: 'Zoos', username: 'x', itemCount: 2, viewCount: 50, categories: [] },
-    { documentId: 'b', name: 'Art Galleries', username: 'y', itemCount: 10, viewCount: 10, categories: [], isFeatured: true },
-    { documentId: 'c', name: 'Markets', username: 'z', itemCount: 5, viewCount: 200, categories: [], isFeatured: false },
+    { documentId: 'a', name: 'Zoos', username: 'x', itemCount: 2, viewCount: 50, categories: [] as string[] },
+    { documentId: 'b', name: 'Art Galleries', username: 'y', itemCount: 10, viewCount: 10, categories: [] as string[], isFeatured: true },
+    { documentId: 'c', name: 'Markets', username: 'z', itemCount: 5, viewCount: 200, categories: [] as string[], isFeatured: false },
   ];
 
   it('puts featured lists before non-featured for most-places sort', () => {
@@ -701,8 +701,8 @@ describe('sortLists — featured-first ordering', () => {
 
   it('within featured group, applies the chosen sort (most-places)', () => {
     const input = [
-      { documentId: 'a', name: 'Z', username: 'x', itemCount: 2, categories: [], isFeatured: true },
-      { documentId: 'b', name: 'A', username: 'y', itemCount: 10, categories: [], isFeatured: true },
+      { documentId: 'a', name: 'Z', username: 'x', itemCount: 2, categories: [] as string[], isFeatured: true },
+      { documentId: 'b', name: 'A', username: 'y', itemCount: 10, categories: [] as string[], isFeatured: true },
     ];
     const result = sortLists(input, 'most-places');
     expect(result[0].documentId).toBe('b');
@@ -710,8 +710,8 @@ describe('sortLists — featured-first ordering', () => {
 
   it('within non-featured group, applies the chosen sort (alphabetical)', () => {
     const input = [
-      { documentId: 'a', name: 'Zoos', username: 'x', itemCount: 2, categories: [] },
-      { documentId: 'b', name: 'Art', username: 'y', itemCount: 10, categories: [] },
+      { documentId: 'a', name: 'Zoos', username: 'x', itemCount: 2, categories: [] as string[] },
+      { documentId: 'b', name: 'Art', username: 'y', itemCount: 10, categories: [] as string[] },
     ];
     const result = sortLists(input, 'alphabetical');
     expect(result[0].documentId).toBe('b');
@@ -719,10 +719,10 @@ describe('sortLists — featured-first ordering', () => {
 
   it('all featured lists appear before all non-featured lists with multiple of each', () => {
     const input = [
-      { documentId: 'nf1', name: 'B', username: 'x', itemCount: 5, categories: [] },
-      { documentId: 'f1', name: 'C', username: 'y', itemCount: 3, categories: [], isFeatured: true },
-      { documentId: 'nf2', name: 'A', username: 'z', itemCount: 8, categories: [] },
-      { documentId: 'f2', name: 'D', username: 'w', itemCount: 1, categories: [], isFeatured: true },
+      { documentId: 'nf1', name: 'B', username: 'x', itemCount: 5, categories: [] as string[] },
+      { documentId: 'f1', name: 'C', username: 'y', itemCount: 3, categories: [] as string[], isFeatured: true },
+      { documentId: 'nf2', name: 'A', username: 'z', itemCount: 8, categories: [] as string[] },
+      { documentId: 'f2', name: 'D', username: 'w', itemCount: 1, categories: [] as string[], isFeatured: true },
     ];
     const result = sortLists(input, 'alphabetical');
     const featuredIds = result.filter((l) => l.isFeatured).map((l) => l.documentId);
@@ -805,7 +805,7 @@ describe('getServerSideProps', () => {
 
   it('returns lists from the API on a successful response', async () => {
     const data = [
-      { documentId: 'doc-1', name: 'Weekend Wanders', username: 'alice', itemCount: 5, categories: [] },
+      { documentId: 'doc-1', name: 'Weekend Wanders', username: 'alice', itemCount: 5, categories: [] as string[] },
     ];
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
