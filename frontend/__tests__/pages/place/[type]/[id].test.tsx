@@ -127,8 +127,18 @@ describe('PlaceDetailPage', () => {
 });
 
 describe('buildPlaceJsonLd', () => {
-  it('returns a schema.org TouristAttraction', () => {
+  it('uses the category-specific Schema.org type for a known category', () => {
     const ld = buildPlaceJsonLd(MUSEUM, 'https://londonlist.vercel.app') as Record<string, unknown>;
+    expect(ld['@type']).toBe('Museum');
+  });
+
+  it('falls back to TouristAttraction for an unknown category', () => {
+    const ld = buildPlaceJsonLd(MARKET, 'https://londonlist.vercel.app') as Record<string, unknown>;
+    expect(ld['@type']).toBe('TouristAttraction');
+  });
+
+  it('falls back to TouristAttraction when category is null', () => {
+    const ld = buildPlaceJsonLd(NO_COORDS, 'https://londonlist.vercel.app') as Record<string, unknown>;
     expect(ld['@type']).toBe('TouristAttraction');
   });
 
