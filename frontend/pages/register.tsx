@@ -11,6 +11,7 @@ import { useAppContext } from '../context/AppContext';
 import { useRedirectIfAuthed } from '../hooks/use-auth-redirect';
 import { buildOgImageUrl } from '../lib/og-image';
 import { SITE_URL } from '../lib/site';
+import { getSafeNext } from '../lib/nav';
 import { USER_FIELDS_FRAGMENT, type UserFields } from '../lib/user-fields';
 import styles from './register.module.css';
 
@@ -57,8 +58,9 @@ function isValidEmail(email: string): boolean {
 export default function RegisterRoute() {
   const { user, initialized, setUser } = useAppContext();
   const router = useRouter();
+  const nextPath = getSafeNext(router.query);
 
-  useRedirectIfAuthed(initialized, user, '/my-list');
+  useRedirectIfAuthed(initialized, user, nextPath ?? '/my-list');
 
   const [formData, setFormData] = useState({ username: '', email: '', password: '' });
   const [registerMutation, { loading, error }] = useMutation<
@@ -102,10 +104,10 @@ export default function RegisterRoute() {
       }
 
       // Set the user only after the copy attempt: setting it earlier lets useRedirectIfAuthed
-      // navigate to /my-list while the copy is still in flight, so the copied list could be
+      // navigate away while the copy is still in flight, so the copied list could be
       // missing when My List first loads.
       setUser(data.register.user);
-      router.push('/my-list');
+      router.push(nextPath ?? '/my-list');
     }
   };
 

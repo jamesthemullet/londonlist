@@ -203,7 +203,7 @@ export default function MyListPage() {
   const newListInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
 
-  useRequireAuth(initialized, user, '/login');
+  useRequireAuth(initialized, user, '/login?next=/my-list');
 
   useEffect(() => {
     try {
