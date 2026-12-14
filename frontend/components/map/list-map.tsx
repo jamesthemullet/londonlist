@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
+import styles from './list-map.module.css';
 
 const TODO_ICON = new L.Icon({
   iconUrl:
@@ -56,7 +57,7 @@ export default function ListMap({ items }: Props) {
       <MapContainer
         center={LONDON_CENTER}
         zoom={12}
-        style={{ height: '360px', width: '100%' }}
+        className={styles.container}
       >
         <TileLayer
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -73,7 +74,7 @@ export default function ListMap({ items }: Props) {
               <strong>{item.name}</strong>
               {item.category && <><br /><span>{item.category}</span></>}
               <br />
-              <span style={{ color: item.completed ? '#1a1a1a' : '#b3321a' }}>
+              <span className={item.completed ? styles.popupStatusDone : styles.popupStatusTodo}>
                 {item.completed ? '✓ Done' : '○ To do'}
               </span>
             </Popup>
