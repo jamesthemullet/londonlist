@@ -7,12 +7,14 @@ import PlaceSearch from '../components/search/place-search';
 import StreakBadge from '../components/streak-badge/streak-badge';
 import { useAppContext } from '../context/AppContext';
 import { useAuthHeader } from '../hooks/use-auth-header';
+import { usePlanLimits } from '../hooks/use-plan-limits';
 import { useStreak } from '../hooks/use-streak';
 import { GET_MY_LISTS } from './my-list';
 import { buildOgImageUrl } from '../lib/og-image';
 import { safeJsonLd } from '../lib/json-ld';
 import { TEMPLATES } from '../lib/templates';
 import { API_URL, SITE_URL } from '../lib/site';
+import type { PublicList } from '../lib/public-list';
 import styles from './index.module.css';
 const OG_IMAGE = buildOgImageUrl({ title: 'London List — Your London Bucket List App' }, SITE_URL);
 
@@ -41,12 +43,6 @@ export function buildWebSiteJsonLd(siteUrl: string): object {
   };
 }
 
-type PublicList = {
-  documentId: string;
-  name: string;
-  username: string | null;
-};
-
 const FEATURES = [
   {
     heading: 'Discover London',
@@ -66,6 +62,17 @@ function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
 
+type SiteStats = {
+  publicListCount: number;
+  placeCount: number;
+  userCount: number;
+};
+
+export function formatStatNumber(n: number): string {
+  if (n >= 1000) return `${Math.floor(n / 1000).toLocaleString()}k+`;
+  return n.toLocaleString();
+}
+
 export default function Home() {
   const { user } = useAppContext();
   const [publicLists, setPublicLists] = useState<PublicList[]>([]);
@@ -74,7 +81,7 @@ export default function Home() {
     fetch(`${API_URL}/api/lists/public`)
       .then((res) => res.json())
       .then((json) => setPublicLists(json.data ?? []))
-      .catch(() => {});
+      .catch((err) => console.error('[homepage] failed to load public lists', err));
   }, []);
 
   return (
@@ -103,12 +110,10 @@ export default function Home() {
           content="Add places, track visits, and share your London adventures. Free to use."
         />
         <meta name="twitter:image" key="twitter:image" content={OG_IMAGE} />
-        {buildWebSiteJsonLd(SITE_URL) && (
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(buildWebSiteJsonLd(SITE_URL)) }} />
-        )}
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(buildWebSiteJsonLd(SITE_URL)) }} />
       </Head>
-      <main className={styles.main}>
+      <div className={styles.main}>
         {user ? (
           <LoggedInHero isPro={user.isPro} />
         ) : (
@@ -141,7 +146,7 @@ export default function Home() {
             </ul>
           </section>
         )}
-      </main>
+      </div>
     </>
   );
 }
@@ -149,7 +154,38 @@ export default function Home() {
 const FEATURED_TEMPLATE_IDS = ['london-weekend-icons', 'london-museum-trail', 'london-food-trail'];
 const FEATURED_TEMPLATES = TEMPLATES.filter((t) => FEATURED_TEMPLATE_IDS.includes(t.id));
 
+const STAT_ITEMS = [
+  { key: 'userCount' as const, label: 'London explorers' },
+  { key: 'publicListCount' as const, label: 'Public lists shared' },
+  { key: 'placeCount' as const, label: 'Places tracked' },
+];
+
+function SiteStatsStrip({ stats }: { stats: SiteStats | null }) {
+  if (!stats) return null;
+  return (
+    <section className={styles.statsStrip} aria-label="London List by the numbers">
+      {STAT_ITEMS.map(({ key, label }) => (
+        <div key={key} className={styles.statCell}>
+          <span className={styles.statNumber}>{formatStatNumber(stats[key])}</span>
+          <span className={styles.statLabel}>{label}</span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function LoggedOutHero() {
+  const [stats, setStats] = useState<SiteStats | null>(null);
+
+  useEffect(() => {
+    fetch(`${API_URL}/api/stats`)
+      .then((res) => res.json())
+      .then((json: SiteStats) => {
+        if (json.userCount > 0 || json.placeCount > 0) setStats(json);
+      })
+      .catch((err) => console.error('[homepage] failed to load stats', err));
+  }, []);
+
   return (
     <>
       <section className={styles.heroGrid}>
@@ -189,6 +225,8 @@ function LoggedOutHero() {
           </div>
         ))}
       </section>
+
+      <SiteStatsStrip stats={stats} />
 
       <section className={styles.section} aria-label="Starter Lists">
         <div className={styles.sectionHeader}>
@@ -255,6 +293,7 @@ function nextMilestoneMessage(total: number, done: number): string | null {
 
 function LoggedInHero({ isPro }: { isPro: boolean }) {
   const authHeader = useAuthHeader();
+  const { freeListLimit } = usePlanLimits();
 
   const { data: listsData } = useQuery<MyListsData>(GET_MY_LISTS, {
     context: { headers: authHeader },
@@ -294,7 +333,7 @@ function LoggedInHero({ isPro }: { isPro: boolean }) {
         <aside className={styles.proNudge} aria-label="Upgrade to Pro">
           <p className={styles.proNudgeText}>
             <span>
-              <strong>Free plan:</strong> up to 3 lists.
+              <strong>Free plan:</strong> up to {freeListLimit} lists.
             </span>{' '}
             <Link href="/pricing" className={styles.proNudgeLink}>
               Upgrade to Pro for unlimited lists &rarr;

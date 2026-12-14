@@ -81,12 +81,10 @@ export default function ProfilePage({ profileData, username }: Props) {
         <meta name="twitter:title" key="twitter:title" content={ogTitle} />
         <meta name="twitter:description" key="twitter:description" content={ogDescription} />
         <meta name="twitter:image" key="twitter:image" content={ogImage} />
-        {buildProfileJsonLd(username, lists, SITE_URL) && (
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(buildProfileJsonLd(username, lists, SITE_URL)) }} />
-        )}
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(buildProfileJsonLd(username, lists, SITE_URL)) }} />
       </Head>
-      <main className={styles.main}>
+      <div className={styles.main}>
         <h1 className={styles.heading}>{username}&apos;s London Lists</h1>
         <p className={styles.stats}>
           {lists.length} public {listWord} &middot; {totalPlaces} {placeWord} &middot;{' '}
@@ -127,7 +125,7 @@ export default function ProfilePage({ profileData, username }: Props) {
             })}
           </ul>
         )}
-      </main>
+      </div>
 
       {initialized && !user && (
         <aside className={styles.conversionBanner}>

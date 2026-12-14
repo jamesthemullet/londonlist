@@ -2,6 +2,16 @@ export default {
   routes: [
     {
       method: 'GET',
+      path: '/stats',
+      handler: 'api::list.list.getStats',
+      config: {
+        auth: false,
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'GET',
       path: '/lists/public',
       handler: 'api::list.list.getAllPublicLists',
       config: {

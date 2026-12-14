@@ -1,4 +1,33 @@
-import { safeJsonLd } from '../../lib/json-ld';
+import { safeJsonLd, schemaTypeForCategory } from '../../lib/json-ld';
+
+describe('schemaTypeForCategory', () => {
+  it('maps known categories to their Schema.org type', () => {
+    expect(schemaTypeForCategory('museum')).toBe('Museum');
+    expect(schemaTypeForCategory('restaurant')).toBe('Restaurant');
+    expect(schemaTypeForCategory('cafe')).toBe('CafeOrCoffeeShop');
+    expect(schemaTypeForCategory('bar')).toBe('BarOrPub');
+    expect(schemaTypeForCategory('park')).toBe('Park');
+    expect(schemaTypeForCategory('hotel')).toBe('Hotel');
+    expect(schemaTypeForCategory('theatre')).toBe('PerformingArtsTheater');
+    expect(schemaTypeForCategory('cinema')).toBe('MovieTheater');
+    expect(schemaTypeForCategory('gallery')).toBe('ArtGallery');
+    expect(schemaTypeForCategory('library')).toBe('Library');
+  });
+
+  it('is case-insensitive', () => {
+    expect(schemaTypeForCategory('Museum')).toBe('Museum');
+    expect(schemaTypeForCategory('RESTAURANT')).toBe('Restaurant');
+  });
+
+  it('falls back to TouristAttraction for unknown categories', () => {
+    expect(schemaTypeForCategory('waterfall')).toBe('TouristAttraction');
+    expect(schemaTypeForCategory('market')).toBe('TouristAttraction');
+  });
+
+  it('returns TouristAttraction when category is null', () => {
+    expect(schemaTypeForCategory(null)).toBe('TouristAttraction');
+  });
+});
 
 describe('safeJsonLd', () => {
   it('serialises a plain object as valid JSON', () => {

@@ -6,7 +6,7 @@ import BookingLinks from '../../../components/booking-links/booking-links';
 import RelatedPlaces from '../../../components/related-places/related-places';
 import type { PublicPlace } from '../../../lib/place';
 import { buildOgImageUrl } from '../../../lib/og-image';
-import { safeJsonLd } from '../../../lib/json-ld';
+import { safeJsonLd, schemaTypeForCategory } from '../../../lib/json-ld';
 import { API_URL, SITE_URL } from '../../../lib/site';
 import styles from './[id].module.css';
 
@@ -34,10 +34,22 @@ const RELATED_PLACES_QUERY = `
   }
 `;
 
+export function buildBreadcrumbJsonLd(placeName: string, siteUrl: string): object {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+      { '@type': 'ListItem', position: 2, name: 'Explore', item: `${siteUrl}/explore` },
+      { '@type': 'ListItem', position: 3, name: placeName },
+    ],
+  };
+}
+
 export function buildPlaceJsonLd(place: PublicPlace, siteUrl: string): object {
   const jsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
-    '@type': 'TouristAttraction',
+    '@type': schemaTypeForCategory(place.category),
     name: place.name,
     url: `${siteUrl}/place/${place.osm_id}`,
     containedInPlace: {
@@ -71,6 +83,7 @@ export default function PlaceDetailPage({ place, relatedPlaces }: Props) {
     : `${place.name} is a place in London. Add it to your bucket list on London List.`;
   const canonicalUrl = `${SITE_URL}/place/${place.osm_id}`;
   const jsonLd = buildPlaceJsonLd(place, SITE_URL);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(place.name, SITE_URL);
 
   return (
     <>
@@ -93,8 +106,13 @@ export default function PlaceDetailPage({ place, relatedPlaces }: Props) {
           // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
           dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
         />
+        <script
+          type="application/ld+json"
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
+        />
       </Head>
-      <main className={styles.main}>
+      <div className={styles.main}>
         <nav className={styles.breadcrumb} aria-label="Breadcrumb">
           <Link href="/explore" className={styles.breadcrumbLink}>
             Explore
@@ -128,7 +146,7 @@ export default function PlaceDetailPage({ place, relatedPlaces }: Props) {
         />
         <BookingLinks name={place.name} category={place.category ?? null} />
         <RelatedPlaces places={relatedPlaces} />
-      </main>
+      </div>
     </>
   );
 }

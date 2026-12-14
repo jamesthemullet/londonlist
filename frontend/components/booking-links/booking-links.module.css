@@ -10,7 +10,7 @@
   align-items: center;
   gap: 0.2rem;
   font-size: 0.75rem;
-  color: #c724b1;
+  color: var(--brand);
   text-decoration: none;
   background: #fdf0fc;
   border: 1px solid #e8b5e4;
@@ -22,7 +22,7 @@
 
 .link:hover {
   background: #f5d5f2;
-  border-color: #c724b1;
+  border-color: var(--brand);
 }
 
 .provider {

@@ -17,5 +17,12 @@
     }
   ],
   "schedule": ["* 2-5 * * *"],
-  "rebaseWhen": "conflicted"
+  "rebaseWhen": "conflicted",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "automerge": true
+  },
+  "vulnerabilityAlerts": {
+    "automerge": true
+  }
 }

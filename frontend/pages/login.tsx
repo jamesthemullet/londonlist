@@ -4,22 +4,18 @@ import Cookie from 'js-cookie';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAppContext } from '../context/AppContext';
+import { useRedirectIfAuthed } from '../hooks/use-auth-redirect';
 import Loader from '../components/Loader';
 import Form from '../components/core/form/form';
 import { getSafeNext } from '../lib/nav';
+import { USER_FIELDS_FRAGMENT, type UserFields } from '../lib/user-fields';
 
 type LoginMutationData = {
   login: {
     jwt: string;
-    user: {
-      id: string;
-      documentId: string;
-      username: string;
-      email: string;
-      isPro: boolean;
-    };
+    user: UserFields;
   };
 };
 
@@ -33,14 +29,11 @@ const LOGIN_MUTATION = gql`
     login(input: { identifier: $identifier, password: $password }) {
       jwt
       user {
-        id
-        documentId
-        username
-        email
-        isPro
+        ...UserFields
       }
     }
   }
+  ${USER_FIELDS_FRAGMENT}
 `;
 
 export default function LoginRoute() {
@@ -48,11 +41,7 @@ export default function LoginRoute() {
   const router = useRouter();
   const nextPath = getSafeNext(router.query);
 
-  useEffect(() => {
-    if (initialized && user) {
-      router.replace(nextPath ?? '/my-list');
-    }
-  }, [initialized, user, router, nextPath]);
+  useRedirectIfAuthed(initialized, user, nextPath ?? '/my-list');
 
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [loginMutation, { loading, error }] = useMutation<
@@ -84,18 +73,16 @@ export default function LoginRoute() {
         <meta name="description" content="Log in to your London List account to manage your London to-do lists." />
         <meta name="robots" content="noindex, nofollow" />
       </Head>
-      <main>
-        <Form
-          title="Login"
-          buttonText="Login"
-          formData={formData}
-          setFormData={setFormData}
-          callback={handleLogin}
-          error={error}
-          isLogin={true}
-        />
-        <Link href="/reset-password">Forgot Password?</Link>
-      </main>
+      <Form
+        title="Login"
+        buttonText="Login"
+        formData={formData}
+        setFormData={setFormData}
+        callback={handleLogin}
+        error={error}
+        isLogin={true}
+      />
+      <Link href="/reset-password">Forgot Password?</Link>
     </>
   );
 }

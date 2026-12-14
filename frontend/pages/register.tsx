@@ -2,14 +2,17 @@ import { gql } from '@apollo/client';
 import { useMutation } from '@apollo/client/react';
 import Cookie from 'js-cookie';
 import Head from 'next/head';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import Loader from '../components/Loader';
 import { Button } from '../components/core/button/button';
 import { useAppContext } from '../context/AppContext';
+import { useRedirectIfAuthed } from '../hooks/use-auth-redirect';
 import { buildOgImageUrl } from '../lib/og-image';
 import { SITE_URL } from '../lib/site';
 import { getSafeNext } from '../lib/nav';
+import { USER_FIELDS_FRAGMENT, type UserFields } from '../lib/user-fields';
 import styles from './register.module.css';
 
 const COPY_PUBLIC_LIST = gql`
@@ -24,13 +27,7 @@ const COPY_PUBLIC_LIST = gql`
 type RegisterMutationData = {
   register: {
     jwt: string;
-    user: {
-      id: string;
-      documentId: string;
-      username: string;
-      email: string;
-      isPro: boolean;
-    };
+    user: UserFields;
   };
 };
 
@@ -45,14 +42,11 @@ const REGISTER_MUTATION = gql`
     register(input: { username: $username, email: $email, password: $password }) {
       jwt
       user {
-        id
-        documentId
-        username
-        email
-        isPro
+        ...UserFields
       }
     }
   }
+  ${USER_FIELDS_FRAGMENT}
 `;
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,20}$/;
@@ -66,11 +60,7 @@ export default function RegisterRoute() {
   const router = useRouter();
   const nextPath = getSafeNext(router.query);
 
-  useEffect(() => {
-    if (initialized && user) {
-      router.replace(nextPath ?? '/my-list');
-    }
-  }, [initialized, user, router, nextPath]);
+  useRedirectIfAuthed(initialized, user, nextPath ?? '/my-list');
 
   const [formData, setFormData] = useState({ username: '', email: '', password: '' });
   const [registerMutation, { loading, error }] = useMutation<
@@ -92,7 +82,6 @@ export default function RegisterRoute() {
       variables: { username, email, password },
     });
     if (data?.register.user) {
-      setUser(data.register.user);
       const jwt = data.register.jwt;
       Cookie.set('token', jwt, {
         secure: process.env.NODE_ENV === 'production',
@@ -114,6 +103,10 @@ export default function RegisterRoute() {
         }
       }
 
+      // Set the user only after the copy attempt: setting it earlier lets useRedirectIfAuthed
+      // navigate away while the copy is still in flight, so the copied list could be
+      // missing when My List first loads.
+      setUser(data.register.user);
       router.push(nextPath ?? '/my-list');
     }
   };
@@ -147,7 +140,7 @@ export default function RegisterRoute() {
         />
         <meta name="twitter:image" key="twitter:image" content={buildOgImageUrl({ title: 'Create your free account' }, SITE_URL)} />
       </Head>
-      <main className={styles.container}>
+      <div className={styles.container}>
       <div>
         <h1>Sign Up</h1>
         {router.query?.ref === 'copy-list' && router.query?.srcUsername && (
@@ -206,9 +199,14 @@ export default function RegisterRoute() {
           <Button type="submit" disabled={!isFormValid}>
             Sign Up
           </Button>
+          <p className={styles.consent}>
+            By signing up you agree to our{' '}
+            <Link href="/terms-of-service">Terms of Service</Link> and{' '}
+            <Link href="/privacy-policy">Privacy Policy</Link>.
+          </p>
         </form>
       </div>
-      </main>
+      </div>
     </>
   );
 }

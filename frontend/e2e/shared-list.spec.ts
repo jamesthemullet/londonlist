@@ -4,6 +4,7 @@ import type { Route, Request as PlaywrightRequest } from '@playwright/test';
 const GRAPHQL_URL = '**/graphql';
 
 const MOCK_USER = {
+  __typename: 'UsersPermissionsMe',
   id: '1',
   documentId: 'doc_abc123',
   username: 'testuser',
@@ -49,8 +50,8 @@ test.describe('Public list page — happy path', () => {
     await page.route(GRAPHQL_URL, (route, request) =>
       handleGraphql(route, request, {
         __me: MOCK_USER,
-        CopyListCreateMyList: { createMyList: { documentId: 'new_list_id', name: 'E2E Fixture List' } },
-        CopyListCreateListItem: { createListItem: { documentId: 'new_item_id' } },
+        CopyListHookCreateMyList: { createMyList: { documentId: 'new_list_id', name: 'E2E Fixture List' } },
+        CopyListHookCreateListItem: { createListItem: { documentId: 'new_item_id' } },
       }),
     );
 

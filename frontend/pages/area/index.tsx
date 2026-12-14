@@ -18,12 +18,25 @@ export function buildAreaIndexJsonLd(siteUrl: string): object {
 	};
 }
 
+export function buildAreaIndexBreadcrumbJsonLd(siteUrl: string): object {
+	return {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [
+			{ "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+			{ "@type": "ListItem", position: 2, name: "Explore", item: `${siteUrl}/explore` },
+			{ "@type": "ListItem", position: 3, name: "Browse by area", item: `${siteUrl}/area` },
+		],
+	};
+}
+
 const OG_IMAGE = buildOgImageUrl({ title: 'Browse London by Area — London List' }, SITE_URL);
 
 export default function AreaIndexPage() {
 	const { user, initialized } = useAppContext();
 	const areas = Object.entries(AREA_META);
 	const jsonLd = buildAreaIndexJsonLd(SITE_URL);
+	const breadcrumbJsonLd = buildAreaIndexBreadcrumbJsonLd(SITE_URL);
 
 	return (
 		<>
@@ -65,8 +78,10 @@ export default function AreaIndexPage() {
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
 					<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
 				)}
+				{/* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS */}
+				<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
 			</Head>
-			<main className={styles.main}>
+			<div className={styles.main}>
 				<nav aria-label="Breadcrumb" className={styles.breadcrumb}>
 					<Link href="/explore">Explore</Link>
 					{" › "}
@@ -110,7 +125,7 @@ export default function AreaIndexPage() {
 						</li>
 					))}
 				</ul>
-			</main>
+			</div>
 		</>
 	);
 }

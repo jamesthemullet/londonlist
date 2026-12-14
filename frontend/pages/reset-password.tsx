@@ -3,11 +3,12 @@ import { useMutation } from '@apollo/client/react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '../components/core/button/button';
 import Form from '../components/core/form/form';
 import styles from '../components/core/form/form.module.css';
 import { useAppContext } from '../context/AppContext';
+import { useRedirectIfAuthed } from '../hooks/use-auth-redirect';
 
 const REQUEST_RESET_MUTATION = gql`
   mutation forgotPassword($email: String!) {
@@ -33,15 +34,11 @@ const RESET_PASSWORD_MUTATION = gql`
 `;
 
 export default function ResetPasswordPage() {
-  const { query, replace } = useRouter();
+  const { query } = useRouter();
   const { user, initialized } = useAppContext();
   const code = typeof query.code === 'string' ? query.code : null;
 
-  useEffect(() => {
-    if (initialized && user && !code) {
-      replace('/my-list');
-    }
-  }, [initialized, user, code, replace]);
+  useRedirectIfAuthed(initialized, user, '/my-list', !code);
 
   if (code) {
     return (
@@ -51,9 +48,7 @@ export default function ResetPasswordPage() {
           <meta name="description" content="Set a new password for your London List account." />
           <meta name="robots" content="noindex, nofollow" />
         </Head>
-        <main>
-          <SetNewPasswordForm code={code} />
-        </main>
+        <SetNewPasswordForm code={code} />
       </>
     );
   }
@@ -64,9 +59,7 @@ export default function ResetPasswordPage() {
         <meta name="description" content="Reset your London List account password." />
         <meta name="robots" content="noindex, nofollow" />
       </Head>
-      <main>
-        <ForgotPasswordForm />
-      </main>
+      <ForgotPasswordForm />
     </>
   );
 }

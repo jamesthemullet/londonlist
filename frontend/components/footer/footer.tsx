@@ -12,11 +12,16 @@ export default function Footer() {
           <Link href="/explore" className={styles.link}>Explore</Link>
           <Link href="/templates" className={styles.link}>Starter Lists</Link>
           <Link href="/pricing" className={styles.link}>Pricing</Link>
+          <Link href="/faq" className={styles.link}>FAQ</Link>
           <Link href="/register" className={styles.link}>Sign up free</Link>
           <Link href="/login" className={styles.link}>Log in</Link>
         </nav>
       </div>
       <Link href="/" className={styles.wordmark}>London List</Link>
+      <nav aria-label="Legal" className={styles.legalNav}>
+        <Link href="/privacy-policy" className={styles.legalLink}>Privacy Policy</Link>
+        <Link href="/terms-of-service" className={styles.legalLink}>Terms of Service</Link>
+      </nav>
       <p className={styles.copy}>&copy; {year} London List. All rights reserved.</p>
     </footer>
   );

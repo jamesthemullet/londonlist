@@ -97,7 +97,8 @@ rather than patching app code to accommodate a dependency bump — unless the fi
 ## 6. Commit and open a PR
 
 Commit only the `package.json` / `yarn.lock` files of each project, push, then open a PR against `main` using
-`mcp__github__create_pull_request` (do **not** use `gh`). Keep the body brief — a few bullets
+`mcp__github__create_pull_request` if that tool is available; otherwise fall back to
+`gh pr create --base main --body-file <file>`. Keep the body brief — a few bullets
 per section, no advisory dumps:
 
 ```markdown

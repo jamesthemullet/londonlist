@@ -49,6 +49,7 @@ function mockFetch(data: object) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // Default: both useMutation calls (submitCityInterest, createListItem) get a no-op mock.
   mockUseMutation.mockReturnValue([jest.fn(), {}]);
 });
 
@@ -487,6 +488,63 @@ describe('PlaceSearch — label', () => {
       'id',
       'place-search-input',
     );
+  });
+});
+
+describe('PlaceSearch — city interest signal', () => {
+  function setupMutationMocks(cityInterestFn: jest.Mock) {
+    // useMutation is called once per render for each mutation. Because the debounce mock
+    // returns the value immediately, every keystroke triggers a re-render, so we can't use
+    // mockReturnValueOnce (the queue is consumed on the first render). Instead we use
+    // mockImplementation with a stable per-mutation dispatch: gql is mocked to return the
+    // raw template-literal strings array, so we can identify SUBMIT_CITY_INTEREST by its content.
+    mockUseMutation.mockImplementation((mutation: unknown) => {
+      const doc = Array.isArray(mutation) ? (mutation as string[]).join('') : '';
+      if (doc.includes('submitCityInterest')) return [cityInterestFn, {}];
+      return [jest.fn(), {}];
+    });
+  }
+
+  it('calls submitCityInterest when search returns no results', async () => {
+    const mockSubmitCityInterest = jest.fn().mockResolvedValue({ data: { submitCityInterest: true } });
+    setupMutationMocks(mockSubmitCityInterest);
+
+    mockFetch({ features: [] });
+    render(<PlaceSearch />);
+    fireEvent.change(screen.getByLabelText(/search for a place/i), { target: { value: 'Tokyo' } });
+
+    await waitFor(() => {
+      expect(mockSubmitCityInterest).toHaveBeenCalledWith(
+        expect.objectContaining({ variables: { city: 'Tokyo' } }),
+      );
+    });
+  });
+
+  it('does not call submitCityInterest when search returns results', async () => {
+    const mockSubmitCityInterest = jest.fn();
+    setupMutationMocks(mockSubmitCityInterest);
+
+    mockFetch(PHOTON_RESPONSE);
+    render(<PlaceSearch />);
+    fireEvent.change(screen.getByLabelText(/search for a place/i), { target: { value: 'British Museum' } });
+
+    await waitFor(() => screen.getByText('British Museum'));
+    expect(mockSubmitCityInterest).not.toHaveBeenCalled();
+  });
+
+  it('silently ignores submitCityInterest errors', async () => {
+    const mockSubmitCityInterest = jest.fn().mockRejectedValue(new Error('Unauthorized'));
+    setupMutationMocks(mockSubmitCityInterest);
+
+    mockFetch({ features: [] });
+    render(<PlaceSearch />);
+    fireEvent.change(screen.getByLabelText(/search for a place/i), { target: { value: 'Paris' } });
+
+    await waitFor(() => {
+      const matches = screen.getAllByText(/no places found/i);
+      expect(matches.length).toBeGreaterThan(0);
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 

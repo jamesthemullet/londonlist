@@ -1,19 +1,18 @@
-import { gql } from '@apollo/client';
-import { useMutation } from '@apollo/client/react';
 import Head from 'next/head';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useState, useEffect } from 'react';
 import type { GetServerSideProps } from 'next';
 import { useAppContext } from '../../../context/AppContext';
-import { useAuthHeader } from '../../../hooks/use-auth-header';
+import { useCopyList } from '../../../hooks/use-copy-list';
+import { usePlanLimits } from '../../../hooks/use-plan-limits';
 import ShareButtons from '../../../components/share-buttons/share-buttons';
 import OpenInMapsButton from '../../../components/open-in-maps-button/open-in-maps-button';
 import { buildOgImageUrl } from '../../../lib/og-image';
 import { buildPlaceUrl } from '../../../lib/place';
-import { safeJsonLd } from '../../../lib/json-ld';
-import { getGraphQLErrorCode } from '../../../lib/graphql-error';
+import { safeJsonLd, schemaTypeForCategory } from '../../../lib/json-ld';
 import { API_URL, SITE_URL } from '../../../lib/site';
+import type { PublicList as PublicExploreList } from '../../../lib/public-list';
 import BookingLinks from '../../../components/booking-links/booking-links';
 import styles from '../[username].module.css';
 import type { MapItem } from '../../../components/map/list-map';
@@ -53,14 +52,6 @@ type RelatedList = {
   documentId: string;
   name: string;
   username: string;
-  itemCount: number;
-  categories: string[];
-};
-
-type PublicExploreList = {
-  documentId: string;
-  name: string;
-  username: string | null;
   itemCount: number;
   categories: string[];
 };
@@ -109,73 +100,14 @@ export function selectRelatedLists(
     }));
 }
 
-const CREATE_MY_LIST = gql`
-  mutation CopyListCreateMyList($name: String!) {
-    createMyList(name: $name) {
-      documentId
-      name
-    }
-  }
-`;
-
-const COPY_LIST_ITEM = gql`
-  mutation CopyListCreateListItem($osm_id: String!, $name: String!, $category: String, $list: ID) {
-    createListItem(
-      data: { osm_id: $osm_id, name: $name, category: $category, completed: false, list: $list }
-    ) {
-      documentId
-    }
-  }
-`;
-
 type CopyListButtonProps = {
   items: ListItem[];
   listName: string;
 };
 
 export function CopyListButton({ items, listName }: CopyListButtonProps) {
-  const authHeader = useAuthHeader();
-  const [copyState, setCopyState] = useState<'idle' | 'copying' | 'done' | 'error' | 'limit_reached'>('idle');
-  const [createMyList] = useMutation<{ createMyList: { documentId: string } }>(CREATE_MY_LIST);
-  const [createListItem] = useMutation(COPY_LIST_ITEM);
-
-  async function handleCopy() {
-    setCopyState('copying');
-    try {
-      const listResult = await createMyList({
-        variables: { name: listName },
-        context: { headers: authHeader },
-      });
-      const errCode = getGraphQLErrorCode(listResult);
-      if (errCode === 'FREE_LIST_LIMIT_REACHED') {
-        setCopyState('limit_reached');
-        return;
-      }
-      const newListId = listResult.data?.createMyList?.documentId;
-      if (!newListId) {
-        setCopyState('error');
-        return;
-      }
-      for (const item of items) {
-        const itemResult = await createListItem({
-          variables: {
-            osm_id: item.osm_id,
-            name: item.name,
-            category: item.category ?? null,
-            list: newListId,
-          },
-          context: { headers: authHeader },
-        });
-        if (itemResult.error) {
-          setCopyState('error');
-          return;
-        }
-      }
-      setCopyState('done');
-    } catch {
-      setCopyState('error');
-    }
-  }
+  const { freeListLimit } = usePlanLimits();
+  const { copyState, handleCopy } = useCopyList(listName, items);
 
   if (copyState === 'done') {
     return (
@@ -192,7 +124,7 @@ export function CopyListButton({ items, listName }: CopyListButtonProps) {
     return (
       <div className={styles.copyLimitReached}>
         <p className={styles.copyLimitMessage}>
-          You've reached the 3-list limit on the free plan.
+          You've reached the {freeListLimit}-list limit on the free plan.
         </p>
         <Link href="/pricing" className={styles.copyLimitUpgradeLink}>
           Upgrade to Pro to copy this list →
@@ -217,24 +149,6 @@ export function CopyListButton({ items, listName }: CopyListButtonProps) {
       )}
     </div>
   );
-}
-
-const SCHEMA_TYPE_MAP: Record<string, string> = {
-  museum: 'Museum',
-  restaurant: 'Restaurant',
-  cafe: 'CafeOrCoffeeShop',
-  bar: 'BarOrPub',
-  park: 'Park',
-  hotel: 'Hotel',
-  theatre: 'PerformingArtsTheater',
-  cinema: 'MovieTheater',
-  gallery: 'ArtGallery',
-  library: 'Library',
-};
-
-function schemaTypeForCategory(category: string | null): string {
-  if (!category) return 'TouristAttraction';
-  return SCHEMA_TYPE_MAP[category.toLowerCase()] ?? 'TouristAttraction';
 }
 
 export function buildOgDescription(listData: PublicListData): string {
@@ -309,10 +223,10 @@ export default function PublicListPage({ pageState, listData, username, listId, 
           <title>{username}&apos;s List — London List</title>
           <meta name="robots" content="noindex" />
         </Head>
-        <main className={styles.main}>
+        <div className={styles.main}>
           <h1 className={styles.heading}>{username}&apos;s List</h1>
           <p className={styles.privateMessage}>This list is private.</p>
-        </main>
+        </div>
       </>
     );
   }
@@ -370,7 +284,7 @@ export default function PublicListPage({ pageState, listData, username, listId, 
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
         )}
       </Head>
-      <main className={showBanner ? `${styles.main} ${styles.mainWithBanner}` : styles.main}>
+      <div className={showBanner ? `${styles.main} ${styles.mainWithBanner}` : styles.main}>
         <h1 className={styles.heading}>{listName}</h1>
         <div className={styles.metaRow}>
           <p className={styles.subtitle}>
@@ -393,11 +307,11 @@ export default function PublicListPage({ pageState, listData, username, listId, 
             </div>
             <p className={styles.mapLegend}>
               <span className={styles.mapLegendItem}>
-                <span className={styles.mapLegendDot} style={{ background: '#c724b1' }} aria-hidden="true" />
+                <span className={`${styles.mapLegendDot} ${styles.mapLegendDotTodo}`} aria-hidden="true" />
                 To do
               </span>
               <span className={styles.mapLegendItem}>
-                <span className={styles.mapLegendDot} style={{ background: '#22c55e' }} aria-hidden="true" />
+                <span className={`${styles.mapLegendDot} ${styles.mapLegendDotDone}`} aria-hidden="true" />
                 Done
               </span>
             </p>
@@ -481,7 +395,7 @@ export default function PublicListPage({ pageState, listData, username, listId, 
             )}
           </div>
         )}
-      </main>
+      </div>
       {otherLists.length > 0 && (
         <section className={styles.moreLists} aria-label={`More lists by ${username}`}>
           <h2 className={styles.moreListsHeading}>More by {username}</h2>

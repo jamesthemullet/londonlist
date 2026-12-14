@@ -7,16 +7,8 @@ import { safeJsonLd } from '../../lib/json-ld';
 import { CATEGORY_META } from '../../lib/category-meta';
 import type { CategoryMeta } from '../../lib/category-meta';
 import { API_URL, SITE_URL } from '../../lib/site';
+import type { PublicList } from '../../lib/public-list';
 import styles from '../explore.module.css';
-
-type PublicList = {
-  documentId: string;
-  name: string;
-  description?: string | null;
-  username: string | null;
-  itemCount: number;
-  categories: string[];
-};
 
 export function buildCategoryJsonLd(
   category: string,
@@ -78,7 +70,7 @@ export default function CategoryExplorePage({ lists, category, meta }: Props) {
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
         )}
       </Head>
-      <main className={styles.main}>
+      <div className={styles.main}>
         <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
           <Link href="/explore">Explore</Link>
           {' › '}
@@ -152,7 +144,7 @@ export default function CategoryExplorePage({ lists, category, meta }: Props) {
         <Link href="/explore" className={styles.backLink}>
           ← All lists
         </Link>
-      </main>
+      </div>
     </>
   );
 }

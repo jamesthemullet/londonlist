@@ -2,8 +2,10 @@ import Cookie from 'js-cookie';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAppContext } from '../context/AppContext';
+import { useRequireAuth } from '../hooks/use-auth-redirect';
+import { usePlanLimits } from '../hooks/use-plan-limits';
 import { API_URL } from '../lib/site';
 import styles from './account.module.css';
 
@@ -17,6 +19,7 @@ type SectionStatus = 'idle' | 'submitting' | 'success' | 'error';
 
 export default function AccountPage() {
   const { user, setUser, initialized } = useAppContext();
+  const { freeListLimit } = usePlanLimits();
   const router = useRouter();
 
   const [passwordForm, setPasswordForm] = useState<PasswordFormState>({
@@ -31,11 +34,7 @@ export default function AccountPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
-  useEffect(() => {
-    if (initialized && !user) {
-      router.push('/login?next=/account');
-    }
-  }, [initialized, user, router]);
+  useRequireAuth(initialized, user, '/login?next=/account');
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,7 +119,7 @@ export default function AccountPage() {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="robots" content="noindex" />
       </Head>
-      <main className={styles.main}>
+      <div className={styles.main}>
         <h1 className={styles.heading}>Account Settings</h1>
 
         <section className={styles.section} aria-labelledby="account-info-heading">
@@ -155,7 +154,7 @@ export default function AccountPage() {
             <div className={styles.planRow}>
               <span className={styles.planBadgeFree}>Free</span>
               <div className={styles.planDetails}>
-                <p className={styles.planDescription}>Up to 3 lists. Upgrade to Pro for unlimited lists and analytics.</p>
+                <p className={styles.planDescription}>Up to {freeListLimit} lists. Upgrade to Pro for unlimited lists and analytics.</p>
                 <Link href="/pricing" className={styles.planUpgradeLink}>
                   Upgrade to Pro →
                 </Link>
@@ -283,7 +282,7 @@ export default function AccountPage() {
             )}
           </div>
         </section>
-      </main>
+      </div>
     </>
   );
 }

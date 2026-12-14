@@ -19,6 +19,10 @@ jest.mock('../../../../hooks/use-auth-header', () => ({
   useAuthHeader: jest.fn(() => ({ Authorization: 'Bearer test-token' })),
 }));
 
+jest.mock('../../../../hooks/use-plan-limits', () => ({
+  usePlanLimits: () => ({ freeListLimit: 3, freeItemLimit: 20 }),
+}));
+
 import { useMutation } from '@apollo/client/react';
 const mockUseMutation = useMutation as jest.Mock;
 
@@ -104,6 +108,14 @@ describe('PublicListPage — private state', () => {
     );
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent("alice's List");
+  });
+
+  it('sets a noindex robots meta tag when the list is private', () => {
+    render(
+      <PublicListPage pageState="private" listData={null} username="alice" listId="list-abc" />,
+    );
+
+    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   });
 });
 

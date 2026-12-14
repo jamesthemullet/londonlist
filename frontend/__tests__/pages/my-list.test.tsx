@@ -37,7 +37,24 @@ jest.mock('next/head', () => ({
 
 jest.mock('../../components/my-list/my-list', () => ({
   __esModule: true,
-  default: () => <div data-testid="my-list" />,
+  default: ({
+    header,
+    search,
+    sidebarTop,
+    sidebarBottom,
+  }: {
+    header?: React.ReactNode;
+    search?: React.ReactNode;
+    sidebarTop?: React.ReactNode;
+    sidebarBottom?: React.ReactNode;
+  }) => (
+    <div data-testid="my-list">
+      {header}
+      {search}
+      {sidebarTop}
+      {sidebarBottom}
+    </div>
+  ),
 }));
 
 jest.mock('../../components/search/place-search', () => ({
@@ -249,7 +266,7 @@ describe('MyListPage — free tier list limit', () => {
 
     render(<MyListPage />);
 
-    expect(screen.queryByText(/Unlock unlimited lists/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('List usage')).not.toBeInTheDocument();
   });
 
   it('shows the upgrade banner for a free user at 3 lists', () => {
@@ -259,7 +276,64 @@ describe('MyListPage — free tier list limit', () => {
 
     render(<MyListPage />);
 
-    expect(screen.getByText(/Unlock unlimited lists/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Upgrade now' })).toHaveAttribute('href', '/pricing');
+  });
+});
+
+describe('MyListPage — near-limit list nudge', () => {
+  it('shows the near-limit banner when a free user has 1 slot remaining (2/3)', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: TWO_LISTS } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const banner = screen.getByRole('status', { name: 'Approaching list limit' });
+    expect(banner).toBeInTheDocument();
+    expect(banner).toHaveTextContent(/2 of 3 lists on the free plan/);
+    expect(banner).toHaveTextContent(/1 slot remaining/);
+  });
+
+  it('shows an upgrade link in the near-limit banner', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: TWO_LISTS } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const banner = screen.getByRole('status', { name: 'Approaching list limit' });
+    const link = within(banner).getByRole('link', { name: 'Upgrade to Pro' });
+    expect(link).toHaveAttribute('href', '/pricing');
+  });
+
+  it('does not show the near-limit banner for free user with 1 of 3 lists', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: ONE_LIST } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    expect(screen.queryByRole('status', { name: 'Approaching list limit' })).not.toBeInTheDocument();
+  });
+
+  it('does not show the near-limit banner for a Pro user with 2 of 3 lists', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: TWO_LISTS } });
+    mockUseAppContext.mockReturnValue({ user: PRO_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    expect(screen.queryByRole('status', { name: 'Approaching list limit' })).not.toBeInTheDocument();
+  });
+
+  it('does not show the near-limit banner when a free user is already at the limit (3/3)', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: THREE_LISTS } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    expect(screen.queryByRole('status', { name: 'Approaching list limit' })).not.toBeInTheDocument();
   });
 });
 
@@ -357,13 +431,13 @@ describe('MyListPage — inline new list creation', () => {
 });
 
 describe('MyListPage — inline rename', () => {
-  it('shows the rename form when "Rename list" is clicked', () => {
+  it('shows the rename form when "Rename" is clicked', () => {
     setupMutations();
     mockUseQuery.mockReturnValue({ loading: false, data: { myLists: ONE_LIST } });
 
     render(<MyListPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rename list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
 
     expect(screen.getByRole('textbox', { name: /New name for "My List"/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
@@ -376,7 +450,7 @@ describe('MyListPage — inline rename', () => {
 
     render(<MyListPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rename list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
 
     expect(screen.getByRole('textbox', { name: /New name for "My List"/ })).toHaveValue('My List');
   });
@@ -387,7 +461,7 @@ describe('MyListPage — inline rename', () => {
 
     render(<MyListPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rename list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
     fireEvent.change(screen.getByRole('textbox', { name: /New name for "My List"/ }), {
       target: { value: 'Hidden Gems' },
     });
@@ -406,7 +480,7 @@ describe('MyListPage — inline rename', () => {
 
     render(<MyListPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rename list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(screen.queryByRole('textbox', { name: /New name/ })).not.toBeInTheDocument();
@@ -418,7 +492,7 @@ describe('MyListPage — inline rename', () => {
 
     render(<MyListPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rename list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
     fireEvent.keyDown(screen.getByRole('textbox', { name: /New name for "My List"/ }), {
       key: 'Escape',
     });
@@ -434,7 +508,7 @@ describe('MyListPage — inline delete confirmation', () => {
 
     render(<MyListPage />);
 
-    expect(screen.queryByRole('button', { name: 'Delete list' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete this list' })).not.toBeInTheDocument();
   });
 
   it('shows Delete list button when there are multiple lists', () => {
@@ -443,16 +517,16 @@ describe('MyListPage — inline delete confirmation', () => {
 
     render(<MyListPage />);
 
-    expect(screen.getByRole('button', { name: 'Delete list' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete this list' })).toBeInTheDocument();
   });
 
-  it('shows the confirmation UI when "Delete list" is clicked', () => {
+  it('shows the confirmation UI when "Delete this list" is clicked', () => {
     setupMutations();
     mockUseQuery.mockReturnValue({ loading: false, data: { myLists: TWO_LISTS } });
 
     render(<MyListPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete this list' }));
 
     expect(screen.getByRole('button', { name: 'Yes, delete' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
@@ -464,7 +538,7 @@ describe('MyListPage — inline delete confirmation', () => {
 
     render(<MyListPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete this list' }));
 
     expect(screen.getByText(/Delete "My List"/)).toBeInTheDocument();
   });
@@ -475,9 +549,9 @@ describe('MyListPage — inline delete confirmation', () => {
 
     render(<MyListPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete this list' }));
 
-    expect(screen.queryByRole('button', { name: 'Delete list' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete this list' })).not.toBeInTheDocument();
   });
 
   it('calls deleteList when "Yes, delete" is confirmed', async () => {
@@ -486,7 +560,7 @@ describe('MyListPage — inline delete confirmation', () => {
 
     render(<MyListPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete this list' }));
     fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }));
 
     await waitFor(() => {
@@ -502,11 +576,11 @@ describe('MyListPage — inline delete confirmation', () => {
 
     render(<MyListPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete this list' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(mockDelete).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Delete list' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete this list' })).toBeInTheDocument();
   });
 
   it('uses role="alertdialog" for the confirmation panel', () => {
@@ -515,7 +589,7 @@ describe('MyListPage — inline delete confirmation', () => {
 
     render(<MyListPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete this list' }));
 
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
   });
@@ -629,13 +703,13 @@ describe('MyListPage — share section', () => {
     expect(screen.queryByText(/Make this list public to share it/)).not.toBeInTheDocument();
   });
 
-  it('renders the Share section heading', () => {
+  it('renders the Visibility section heading', () => {
     setupMutations();
     mockUseQuery.mockReturnValue({ loading: false, data: { myLists: PUBLIC_LIST } });
 
     render(<MyListPage />);
 
-    expect(screen.getByRole('heading', { name: 'Share' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Visibility' })).toBeInTheDocument();
   });
 
   it('shows social share buttons when the list is public', () => {
@@ -689,14 +763,14 @@ describe('MyListPage — upgrade banner (list count indicator)', () => {
     expect(screen.getByText(/1\/3 lists used/)).toBeInTheDocument();
   });
 
-  it('shows remaining count for free user below limit', () => {
+  it('links to pricing for unlimited lists when a free user is below the limit', () => {
     setupMutations();
     mockUseQuery.mockReturnValue({ loading: false, data: { myLists: TWO_LISTS } });
 
     render(<MyListPage />);
 
     expect(screen.getByText(/2\/3 lists used/)).toBeInTheDocument();
-    expect(screen.getByText(/1 remaining on the free plan/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Upgrade for unlimited' })).toHaveAttribute('href', '/pricing');
   });
 
   it('shows "Upgrade now" call to action when free user is at the 3-list limit', () => {
@@ -864,7 +938,7 @@ describe('MyListPage — view counts', () => {
 
     render(<MyListPage />);
 
-    const shareSection = screen.getByRole('region', { name: 'Share' });
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
     expect(within(shareSection).getByText('42')).toBeInTheDocument();
     expect(within(shareSection).getByText(/views/)).toBeInTheDocument();
   });
@@ -876,31 +950,33 @@ describe('MyListPage — view counts', () => {
 
     render(<MyListPage />);
 
-    const shareSection = screen.getByRole('region', { name: 'Share' });
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
     expect(within(shareSection).getByText('1')).toBeInTheDocument();
     expect(within(shareSection).getByText(/\bview\b/)).toBeInTheDocument();
     expect(within(shareSection).queryByText(/\bviews\b/)).not.toBeInTheDocument();
   });
 
-  it('shows an upgrade prompt instead of view count for free users with a public list', () => {
+  it('shows an upgrade prompt in the share section for free users with a public list', () => {
     setupMutations();
     mockUseQuery.mockReturnValue({ loading: false, data: { myLists: PUBLIC_LIST } });
     mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
 
     render(<MyListPage />);
 
-    expect(screen.getByRole('link', { name: 'Upgrade to Pro' })).toBeInTheDocument();
-    expect(screen.getByText(/to see how many times your list has been viewed/)).toBeInTheDocument();
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).getByRole('link', { name: 'Upgrade to Pro' })).toBeInTheDocument();
+    expect(within(shareSection).getByText(/to see how many times your list has been viewed/)).toBeInTheDocument();
   });
 
-  it('upgrade prompt links to /pricing', () => {
+  it('upgrade prompt in share section links to /pricing', () => {
     setupMutations();
     mockUseQuery.mockReturnValue({ loading: false, data: { myLists: PUBLIC_LIST } });
     mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
 
     render(<MyListPage />);
 
-    expect(screen.getByRole('link', { name: 'Upgrade to Pro' })).toHaveAttribute('href', '/pricing');
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).getByRole('link', { name: 'Upgrade to Pro' })).toHaveAttribute('href', '/pricing');
   });
 
   it('does not show view count or upgrade prompt for private lists', () => {
@@ -914,14 +990,15 @@ describe('MyListPage — view counts', () => {
     expect(screen.queryByRole('link', { name: 'Upgrade to Pro' })).not.toBeInTheDocument();
   });
 
-  it('does not show the raw view count number for free users', () => {
+  it('does not show the per-list view count in the share section for free users', () => {
     setupMutations();
     mockUseQuery.mockReturnValue({ loading: false, data: { myLists: PUBLIC_LIST } });
     mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
 
     render(<MyListPage />);
 
-    expect(screen.queryByText('42')).not.toBeInTheDocument();
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).queryByText('42')).not.toBeInTheDocument();
   });
 });
 
@@ -994,10 +1071,52 @@ describe('MyListPage — Pro analytics stats card', () => {
     expect(screen.queryByRole('complementary', { name: 'List analytics' })).not.toBeInTheDocument();
   });
 
-  it('shows upgrade teaser for free users with a public list', () => {
+  it('shows aggregate view count teaser for free users when lists have been viewed', () => {
     setupMutations();
     mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
     mockUseQuery.mockReturnValue({ loading: false, data: { myLists: ONE_PUBLIC } });
+
+    render(<MyListPage />);
+
+    const statsCard = screen.getByRole('complementary', { name: 'List analytics' });
+    expect(within(statsCard).getByText('42')).toBeInTheDocument();
+    expect(within(statsCard).getByText(/times in total/)).toBeInTheDocument();
+    expect(within(statsCard).getByRole('link', { name: 'Upgrade to Pro' })).toBeInTheDocument();
+  });
+
+  it('view count teaser upgrade link points to /pricing', () => {
+    setupMutations();
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: ONE_PUBLIC } });
+
+    render(<MyListPage />);
+
+    const statsCard = screen.getByRole('complementary', { name: 'List analytics' });
+    expect(within(statsCard).getByRole('link', { name: 'Upgrade to Pro' })).toHaveAttribute('href', '/pricing');
+  });
+
+  it('shows singular "time" for free user when total views is 1', () => {
+    setupMutations();
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+    mockUseQuery.mockReturnValue({
+      loading: false,
+      data: { myLists: [{ documentId: 'list-1', name: 'Hidden Pubs', isPublic: true, viewCount: 1, itemCount: 2, completedCount: 0 }] },
+    });
+
+    render(<MyListPage />);
+
+    const statsCard = screen.getByRole('complementary', { name: 'List analytics' });
+    expect(within(statsCard).getByText(/\btime\b/)).toBeInTheDocument();
+    expect(within(statsCard).queryByText(/\btimes\b/)).not.toBeInTheDocument();
+  });
+
+  it('shows generic upgrade message for free users when lists have zero views', () => {
+    setupMutations();
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+    mockUseQuery.mockReturnValue({
+      loading: false,
+      data: { myLists: [{ documentId: 'list-1', name: 'Hidden Pubs', isPublic: true, viewCount: 0, itemCount: 2, completedCount: 0 }] },
+    });
 
     render(<MyListPage />);
 
@@ -1005,12 +1124,16 @@ describe('MyListPage — Pro analytics stats card', () => {
     expect(
       within(statsCard).getByRole('link', { name: 'Upgrade to Pro to unlock list analytics' }),
     ).toBeInTheDocument();
+    expect(within(statsCard).queryByText(/times in total/)).not.toBeInTheDocument();
   });
 
-  it('upgrade teaser links to /pricing', () => {
+  it('generic upgrade message links to /pricing', () => {
     setupMutations();
     mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
-    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: ONE_PUBLIC } });
+    mockUseQuery.mockReturnValue({
+      loading: false,
+      data: { myLists: [{ documentId: 'list-1', name: 'Hidden Pubs', isPublic: true, viewCount: 0, itemCount: 2, completedCount: 0 }] },
+    });
 
     render(<MyListPage />);
 
@@ -1018,6 +1141,26 @@ describe('MyListPage — Pro analytics stats card', () => {
     expect(
       within(statsCard).getByRole('link', { name: 'Upgrade to Pro to unlock list analytics' }),
     ).toHaveAttribute('href', '/pricing');
+  });
+
+  it('shows plural "lists" label when free user has multiple public lists with views', () => {
+    setupMutations();
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+    mockUseQuery.mockReturnValue({
+      loading: false,
+      data: {
+        myLists: [
+          { documentId: 'list-1', name: 'Hidden Pubs', isPublic: true, viewCount: 30, itemCount: 2, completedCount: 0 },
+          { documentId: 'list-2', name: 'Museums', isPublic: true, viewCount: 15, itemCount: 3, completedCount: 1 },
+        ],
+      },
+    });
+
+    render(<MyListPage />);
+
+    const statsCard = screen.getByRole('complementary', { name: 'List analytics' });
+    expect(within(statsCard).getByText('45')).toBeInTheDocument();
+    expect(within(statsCard).getByText(/Your public lists have been viewed/)).toBeInTheDocument();
   });
 
   it('does not render the stats card for free users with no public lists', () => {
@@ -1028,17 +1171,6 @@ describe('MyListPage — Pro analytics stats card', () => {
     render(<MyListPage />);
 
     expect(screen.queryByRole('complementary', { name: 'List analytics' })).not.toBeInTheDocument();
-  });
-
-  it('does not show raw view count numbers in the teaser for free users', () => {
-    setupMutations();
-    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
-    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: ONE_PUBLIC } });
-
-    render(<MyListPage />);
-
-    const statsCard = screen.getByRole('complementary', { name: 'List analytics' });
-    expect(within(statsCard).queryByText('42')).not.toBeInTheDocument();
   });
 
   it('shows "Places saved" stat for Pro users with items', () => {
@@ -1109,6 +1241,105 @@ describe('MyListPage — Pro analytics stats card', () => {
   });
 });
 
+describe('MyListPage — copy counts', () => {
+  const LIST_WITH_COPIES = [
+    { documentId: 'list-pub', name: 'My Public List', isPublic: true, viewCount: 42, copyCount: 3 },
+  ];
+  const LIST_NO_COPIES = [
+    { documentId: 'list-pub', name: 'My Public List', isPublic: true, viewCount: 42, copyCount: 0 },
+  ];
+
+  it('shows copy count for Pro users when > 0', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LIST_WITH_COPIES } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_PRO_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).getByText('3')).toBeInTheDocument();
+    expect(within(shareSection).getByText(/copies/)).toBeInTheDocument();
+  });
+
+  it('uses singular "copy" when copy count is 1', () => {
+    setupMutations();
+    const LIST_ONE_COPY = [
+      { documentId: 'list-pub', name: 'My Public List', isPublic: true, viewCount: 42, copyCount: 1 },
+    ];
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LIST_ONE_COPY } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_PRO_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).getByText(/\bcopy\b/)).toBeInTheDocument();
+    expect(within(shareSection).queryByText(/\bcopies\b/)).not.toBeInTheDocument();
+  });
+
+  it('does not show copy count for Pro users when 0', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LIST_NO_COPIES } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_PRO_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).queryByText(/copies?/)).not.toBeInTheDocument();
+  });
+
+  it('shows copy count for free users when > 0', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LIST_WITH_COPIES } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const shareSection = screen.getByRole('region', { name: 'Visibility' });
+    expect(within(shareSection).getByText('3')).toBeInTheDocument();
+    expect(within(shareSection).getByText(/people copied/)).toBeInTheDocument();
+  });
+
+  it('does not show copy count for free users when 0', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LIST_NO_COPIES } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    expect(screen.queryByText(/people copied/)).not.toBeInTheDocument();
+  });
+
+  it('shows "Times copied" stat in ProStatsCard when total copies > 0', () => {
+    setupMutations();
+    const LISTS_WITH_COPIES = [
+      { documentId: 'list-1', name: 'Hidden Pubs', isPublic: true, viewCount: 52, itemCount: 8, completedCount: 4, copyCount: 5 },
+      { documentId: 'list-2', name: 'Museum Trail', isPublic: true, viewCount: 35, itemCount: 5, completedCount: 5, copyCount: 2 },
+    ];
+    mockUseAppContext.mockReturnValue({ user: MOCK_PRO_USER, initialized: true });
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LISTS_WITH_COPIES } });
+
+    render(<MyListPage />);
+
+    const statsCard = screen.getByRole('complementary', { name: 'List analytics' });
+    expect(within(statsCard).getByText('Times copied')).toBeInTheDocument();
+    expect(within(statsCard).getByText('7')).toBeInTheDocument();
+  });
+
+  it('does not show "Times copied" in ProStatsCard when total copies are 0', () => {
+    setupMutations();
+    const LISTS_NO_COPIES = [
+      { documentId: 'list-1', name: 'Hidden Pubs', isPublic: true, viewCount: 52, itemCount: 8, completedCount: 4, copyCount: 0 },
+    ];
+    mockUseAppContext.mockReturnValue({ user: MOCK_PRO_USER, initialized: true });
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: LISTS_NO_COPIES } });
+
+    render(<MyListPage />);
+
+    const statsCard = screen.getByRole('complementary', { name: 'List analytics' });
+    expect(within(statsCard).queryByText('Times copied')).not.toBeInTheDocument();
+  });
+});
+
 describe('MyListPage — auto-create list', () => {
   it('auto-creates "My List" when the user has no lists', async () => {
     const { mockCreate } = setupMutations();
@@ -1154,7 +1385,7 @@ describe('MyListPage — tab switching', () => {
 
     render(<MyListPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rename list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
     expect(screen.getByRole('textbox', { name: /New name for/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Weekend Plans' }));
@@ -1253,7 +1484,7 @@ describe('MyListPage — save rename with unchanged name', () => {
 
     render(<MyListPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rename list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {

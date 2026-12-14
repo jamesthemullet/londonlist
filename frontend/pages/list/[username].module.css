@@ -8,6 +8,7 @@
   font-size: 2rem;
   font-weight: 700;
   margin: 0 0 0.25rem;
+  overflow-wrap: anywhere;
 }
 
 .subtitle {
@@ -180,12 +181,20 @@
   flex-shrink: 0;
 }
 
+.mapLegendDotTodo {
+  background: var(--brand);
+}
+
+.mapLegendDotDone {
+  background: var(--done);
+}
+
 .copyWrapper {
   margin: 0 0 1.5rem;
 }
 
 .copyButton {
-  background: #c724b1;
+  background: var(--brand);
   color: #fff;
   border: none;
   border-radius: 6px;
@@ -241,7 +250,7 @@
 
 .copyLimitUpgradeLink {
   font-size: 0.9rem;
-  color: #c724b1;
+  color: var(--brand);
   font-weight: 600;
   text-decoration: underline;
 }
@@ -319,6 +328,7 @@
 .moreLists {
   margin: 2rem 0 0;
   width: 100%;
+  padding: 0 1rem;
 }
 
 .moreListsHeading {
@@ -352,7 +362,7 @@
 }
 
 .moreListCard:hover {
-  border-color: #c724b1;
+  border-color: var(--brand);
 }
 
 .moreListName {
@@ -392,7 +402,7 @@
 }
 
 .relatedExploreLink a {
-  color: #c724b1;
+  color: var(--brand);
   text-decoration: underline;
   font-weight: 500;
 }
