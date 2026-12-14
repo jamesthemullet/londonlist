@@ -307,11 +307,11 @@ export default function PublicListPage({ pageState, listData, username, listId, 
             </div>
             <p className={styles.mapLegend}>
               <span className={styles.mapLegendItem}>
-                <span className={styles.mapLegendDot} style={{ background: 'var(--brand)' }} aria-hidden="true" />
+                <span className={`${styles.mapLegendDot} ${styles.mapLegendDotTodo}`} aria-hidden="true" />
                 To do
               </span>
               <span className={styles.mapLegendItem}>
-                <span className={styles.mapLegendDot} style={{ background: '#22c55e' }} aria-hidden="true" />
+                <span className={`${styles.mapLegendDot} ${styles.mapLegendDotDone}`} aria-hidden="true" />
                 Done
               </span>
             </p>
