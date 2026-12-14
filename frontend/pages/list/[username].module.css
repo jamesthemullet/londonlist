@@ -181,6 +181,14 @@
   flex-shrink: 0;
 }
 
+.mapLegendDotTodo {
+  background: var(--brand);
+}
+
+.mapLegendDotDone {
+  background: var(--done);
+}
+
 .copyWrapper {
   margin: 0 0 1.5rem;
 }
