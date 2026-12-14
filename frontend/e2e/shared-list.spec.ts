@@ -4,6 +4,7 @@ import type { Route, Request as PlaywrightRequest } from '@playwright/test';
 const GRAPHQL_URL = '**/graphql';
 
 const MOCK_USER = {
+  __typename: 'UsersPermissionsMe',
   id: '1',
   documentId: 'doc_abc123',
   username: 'testuser',
