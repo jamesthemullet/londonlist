@@ -6,6 +6,7 @@ const STRAPI_CHANGE_PASSWORD_URL = '**/api/auth/change-password';
 const STRAPI_DELETE_ACCOUNT_URL = '**/api/account/me';
 
 const MOCK_USER_FREE = {
+  __typename: 'UsersPermissionsMe',
   id: '1',
   documentId: 'doc_abc123',
   username: 'testuser',
