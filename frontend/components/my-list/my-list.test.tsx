@@ -36,6 +36,12 @@ jest.mock('../booking-links/booking-links', () => ({
   ),
 }));
 
+jest.mock('../../lib/export-csv', () => ({
+  buildCsvContent: jest.fn(() => 'csv-content'),
+  downloadCsv: jest.fn(),
+  sanitiseFilename: jest.fn((name: string) => name.toLowerCase().replace(/\s+/g, '-')),
+}));
+
 jest.mock('../open-in-maps-button/open-in-maps-button', () => ({
   __esModule: true,
   default: ({ places }: { places: { lat: number; lng: number }[] }) => (
@@ -484,5 +490,54 @@ describe('MyList — booking links', () => {
 
     const bookingLinks = screen.getAllByTestId('booking-links');
     expect(bookingLinks).toHaveLength(TODO_ITEMS.length);
+  });
+});
+
+describe('MyList — export panel', () => {
+  const { buildCsvContent, downloadCsv } = jest.requireMock('../../lib/export-csv');
+
+  beforeEach(() => {
+    (buildCsvContent as jest.Mock).mockClear();
+    (downloadCsv as jest.Mock).mockClear();
+    setupMutations();
+    mockUseQuery.mockReturnValue({
+      loading: false,
+      data: { listItems: TODO_ITEMS },
+      error: undefined,
+    });
+  });
+
+  it('shows the export panel when items are present', () => {
+    render(<MyList listId="list-1" listName="My List" />);
+    expect(screen.getByRole('region', { name: /export list/i })).toBeInTheDocument();
+  });
+
+  it('does not show the export panel when list is empty', () => {
+    mockUseQuery.mockReturnValue({ loading: false, data: { listItems: [] }, error: undefined });
+    render(<MyList listId="list-1" listName="My List" />);
+    expect(screen.queryByRole('region', { name: /export list/i })).not.toBeInTheDocument();
+  });
+
+  it('shows the "Download as CSV" button for Pro users', () => {
+    render(<MyList listId="list-1" listName="My List" isPro />);
+    expect(screen.getByRole('button', { name: /download as csv/i })).toBeInTheDocument();
+  });
+
+  it('does not show a download button for free users', () => {
+    render(<MyList listId="list-1" listName="My List" isPro={false} />);
+    expect(screen.queryByRole('button', { name: /download as csv/i })).not.toBeInTheDocument();
+  });
+
+  it('shows a Pro badge and upgrade link for free users', () => {
+    render(<MyList listId="list-1" listName="My List" isPro={false} />);
+    expect(screen.getByRole('link', { name: /upgrade to pro to export/i })).toBeInTheDocument();
+    expect(screen.getByText('Pro')).toBeInTheDocument();
+  });
+
+  it('calls buildCsvContent and downloadCsv when export button is clicked', () => {
+    render(<MyList listId="list-1" listName="My List" isPro />);
+    fireEvent.click(screen.getByRole('button', { name: /download as csv/i }));
+    expect(buildCsvContent).toHaveBeenCalledWith(TODO_ITEMS);
+    expect(downloadCsv).toHaveBeenCalledWith('my-list.csv', 'csv-content');
   });
 });
