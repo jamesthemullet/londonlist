@@ -108,24 +108,10 @@ describe('register — shadowCRUD', () => {
     expect(disableItem).toHaveBeenCalled();
   });
 
-  it('disables shadowCRUD queries for api::list-setting.list-setting', () => {
-    const disableQueries = jest.fn();
-    const shadowCRUD = jest.fn((uid: string) => ({
-      disable: jest.fn(),
-      disableQueries: uid === 'api::list-setting.list-setting' ? disableQueries : jest.fn(),
-    }));
-    const mockStrapi = {
-      plugin: jest.fn(() => ({ service: jest.fn(() => ({ use: jest.fn(), shadowCRUD })) })),
-    };
-    (indexPlugin as { register: (args: { strapi: unknown }) => void }).register({ strapi: mockStrapi });
-    expect(shadowCRUD).toHaveBeenCalledWith('api::list-setting.list-setting');
-    expect(disableQueries).toHaveBeenCalled();
-  });
 });
 
 describe('register — GraphQL schema', () => {
-  // list-setting only has its queries disabled, so shadowCRUD still generates these two.
-  const generatedByShadowCRUD = ['Mutation.createListSetting', 'Mutation.updateListSetting'];
+  const generatedByShadowCRUD: string[] = [];
 
   // Strapi refuses to start if a resolver has no matching field in the schema.
   it.each(['Query', 'Mutation'] as const)('declares a schema field for every %s resolver', (type) => {
@@ -1103,23 +1089,6 @@ describe('bootstrap', () => {
       expect.objectContaining({
         data: expect.objectContaining({
           action: 'api::stripe.stripe.createCheckoutSession',
-          role: 10,
-          enabled: true,
-        }),
-      }),
-    );
-  });
-
-  it('creates a list-setting.find permission that does not already exist', async () => {
-    process.env.NODE_ENV = 'test';
-    const { strapi, permissionQuery } = strapiWithRoleAndPermission({ existingPermission: null });
-
-    await indexPlugin.bootstrap({ strapi });
-
-    expect(permissionQuery.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          action: 'api::list-setting.list-setting.find',
           role: 10,
           enabled: true,
         }),
