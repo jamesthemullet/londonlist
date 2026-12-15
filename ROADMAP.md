@@ -37,6 +37,10 @@ Every feature is scored against four jobs:
 Booking links (OpenTable, Booking.com, Viator) are wired but inactive until affiliate
 accounts are registered. See GitHub issue #239 (`needs-human`).
 
+- [ ] **(human: routines skip this)** Viator: apply at https://www.viator.com/partner, then set
+  `NEXT_PUBLIC_VIATOR_PARTNER_ID` in production once approved. About 8% commission on tour and
+  ticket bookings from the "Find tours & tickets" links.
+
 ### Upgrade conversion — *Monetisation*
 - [ ] Near-limit upgrade nudge when a free user approaches the place or list limit.
 - [ ] Annual plan option on the pricing page alongside the monthly plan.
@@ -61,4 +65,4 @@ whether the demand is real. No new data model or search changes — just a light
   flagship city.
 
 ---
-*London List — product roadmap, updated November 2026*
+*London List — product roadmap, updated December 2026*
