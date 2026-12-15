@@ -376,7 +376,7 @@ describe('getServerSideProps', () => {
   it('includes the correct areaLabel and areaDescription from AREA_META', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ data: { placesByArea: [] } }),
+      json: async () => ({ data: { placesByArea: [] as unknown[] } }),
     });
     const result = await getServerSideProps(makeContext('bloomsbury')) as { props: Record<string, unknown> };
     expect(result.props.areaLabel).toBeTruthy();

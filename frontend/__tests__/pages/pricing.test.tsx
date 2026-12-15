@@ -324,7 +324,7 @@ describe('PricingPage — upgrade checkout (handleUpgrade)', () => {
     mockUseAppContext.mockReturnValue({ user: freeUser, setUser: jest.fn(), initialized: true });
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ url: null }),
+      json: async () => ({ url: null as string | null }),
     });
 
     render(<PricingPage />);

@@ -57,9 +57,9 @@ const MARKET = {
 const NO_COORDS = {
   osm_id: 'node/123',
   name: 'Mystery Spot',
-  category: null,
-  lat: null,
-  lng: null,
+  category: null as string | null,
+  lat: null as number | null,
+  lng: null as number | null,
 };
 
 describe('PlaceDetailPage', () => {
@@ -253,7 +253,7 @@ describe('getServerSideProps', () => {
   it('returns notFound when the place is null in the response', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ data: { place: null } }),
+      json: async () => ({ data: { place: null as typeof MUSEUM | null } }),
     });
 
     const result = await getServerSideProps(makeContext('node', '999'));
@@ -314,7 +314,7 @@ describe('getServerSideProps', () => {
       })
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({ data: { relatedPlaces: [] } }),
+        json: async () => ({ data: { relatedPlaces: [] as typeof MUSEUM[] } }),
       });
 
     await getServerSideProps(makeContext('way', '60381740'));

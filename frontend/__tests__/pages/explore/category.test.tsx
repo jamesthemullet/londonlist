@@ -458,7 +458,7 @@ describe('getServerSideProps', () => {
   it('includes the correct meta for the requested category', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ data: [] }),
+      json: async () => ({ data: [] as unknown[] }),
     });
 
     const result = await getServerSideProps(makeContext('gallery'));

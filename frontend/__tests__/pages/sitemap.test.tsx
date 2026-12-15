@@ -23,7 +23,7 @@ describe('getServerSideProps', () => {
   it('writes XML content type header', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ data: [] }),
+      json: async () => ({ data: [] as { documentId: string; username: string | null }[] }),
     });
 
     const res = makeRes();
@@ -35,7 +35,7 @@ describe('getServerSideProps', () => {
   it('writes Cache-Control header', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ data: [] }),
+      json: async () => ({ data: [] as { documentId: string; username: string | null }[] }),
     });
 
     const res = makeRes();
@@ -50,7 +50,7 @@ describe('getServerSideProps', () => {
   it('calls res.end() to close the response', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ data: [] }),
+      json: async () => ({ data: [] as { documentId: string; username: string | null }[] }),
     });
 
     const res = makeRes();
@@ -62,7 +62,7 @@ describe('getServerSideProps', () => {
   it('returns empty props object', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ data: [] }),
+      json: async () => ({ data: [] as { documentId: string; username: string | null }[] }),
     });
 
     const res = makeRes();
@@ -74,7 +74,7 @@ describe('getServerSideProps', () => {
   it('writes valid XML including static pages', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ data: [] }),
+      json: async () => ({ data: [] as { documentId: string; username: string | null }[] }),
     });
 
     const res = makeRes();
@@ -167,7 +167,7 @@ describe('getServerSideProps', () => {
     global.fetch = jest.fn()
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({ data: [] }),
+        json: async () => ({ data: [] as { documentId: string; username: string | null }[] }),
       })
       .mockResolvedValueOnce({
         ok: true,
@@ -193,7 +193,7 @@ describe('getServerSideProps', () => {
     global.fetch = jest.fn()
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({ data: [] }),
+        json: async () => ({ data: [] as { documentId: string; username: string | null }[] }),
       })
       .mockRejectedValueOnce(new Error('GraphQL unreachable'));
 
@@ -210,7 +210,7 @@ describe('getServerSideProps', () => {
     global.fetch = jest.fn()
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({ data: [] }),
+        json: async () => ({ data: [] as { documentId: string; username: string | null }[] }),
       })
       .mockResolvedValueOnce({ ok: false });
 
@@ -225,11 +225,11 @@ describe('getServerSideProps', () => {
     const mockFetch = jest.fn()
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({ data: [] }),
+        json: async () => ({ data: [] as { documentId: string; username: string | null }[] }),
       })
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({ data: { allPlaces: [] } }),
+        json: async () => ({ data: { allPlaces: [] as { osm_id: string }[] } }),
       });
     global.fetch = mockFetch;
 

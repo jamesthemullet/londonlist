@@ -7,7 +7,7 @@ const graphQLError = (...errors: Array<{ extensions?: Record<string, unknown> }>
 describe('getGraphQLErrorCode', () => {
   it('returns the error code from a resolved mutation result', () => {
     const result = {
-      data: null,
+      data: null as unknown,
       error: graphQLError({ extensions: { code: 'FREE_LIST_LIMIT_REACHED' } }),
     };
     expect(getGraphQLErrorCode(result)).toBe('FREE_LIST_LIMIT_REACHED');
