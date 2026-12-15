@@ -11,7 +11,7 @@ const ALL_PLACES_QUERY = `
   }
 `;
 
-export default function SitemapPage() {
+export default function SitemapPage(): null {
   return null;
 }
 

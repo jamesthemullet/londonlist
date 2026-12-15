@@ -18,7 +18,7 @@ jest.mock('../../context/AppContext', () => ({
 
 jest.mock('../meta/meta', () => ({
   __esModule: true,
-  default: () => null,
+  default: (): null => null,
 }));
 
 jest.mock('../footer/footer', () => ({

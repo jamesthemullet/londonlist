@@ -51,8 +51,8 @@ THIS_MONTH_DATE.setDate(1);
 const THIS_MONTH_ISO = THIS_MONTH_DATE.toISOString();
 
 const TODO_ITEMS = [
-  { documentId: 'item-1', name: 'British Museum', category: 'museum', completed: false, osm_id: '123', visitedAt: null },
-  { documentId: 'item-2', name: 'Hyde Park', category: 'park', completed: false, osm_id: '456', visitedAt: null },
+  { documentId: 'item-1', name: 'British Museum', category: 'museum', completed: false, osm_id: '123', visitedAt: null as string | null },
+  { documentId: 'item-2', name: 'Hyde Park', category: 'park', completed: false, osm_id: '456', visitedAt: null as string | null },
 ];
 
 const DONE_ITEMS = [
@@ -193,7 +193,7 @@ describe('MyList — visit diary', () => {
 
   it('does not render a visited date when visitedAt is null', () => {
     setupMutations();
-    const itemWithoutDate = [{ ...DONE_ITEMS[0], visitedAt: null }];
+    const itemWithoutDate = [{ ...DONE_ITEMS[0], visitedAt: null as string | null }];
     mockUseQuery.mockReturnValue({ loading: false, data: { listItems: itemWithoutDate }, error: undefined });
 
     render(<MyList listId="list-1" listName="My List" />);
@@ -297,10 +297,10 @@ describe('MyList — interactions (done items)', () => {
 
 describe('MyList — notes integration', () => {
   const TODO_WITH_NOTES = [
-    { documentId: 'item-notes-1', name: 'Tate Modern', category: 'gallery', completed: false, osm_id: 'n1', visitedAt: null, notes: null },
+    { documentId: 'item-notes-1', name: 'Tate Modern', category: 'gallery', completed: false, osm_id: 'n1', visitedAt: null as string | null, notes: null as string | null },
   ];
   const DONE_WITH_NOTES = [
-    { documentId: 'item-notes-2', name: 'Borough Market', category: 'market', completed: true, osm_id: 'n2', visitedAt: new Date().toISOString(), notes: null },
+    { documentId: 'item-notes-2', name: 'Borough Market', category: 'market', completed: true, osm_id: 'n2', visitedAt: new Date().toISOString(), notes: null as string | null },
   ];
 
   it('calls updateNotes with the correct documentId and text when saving notes on a todo item', async () => {
@@ -337,8 +337,8 @@ describe('MyList — notes integration', () => {
 });
 
 const ITEMS_WITH_COORDS = [
-  { documentId: 'item-map-1', name: 'British Museum', category: 'museum', completed: false, osm_id: '123', visitedAt: null, notes: null, lat: 51.5194, lng: -0.1269 },
-  { documentId: 'item-map-2', name: 'Hyde Park', category: 'park', completed: false, osm_id: '456', visitedAt: null, notes: null, lat: 51.5074, lng: -0.1657 },
+  { documentId: 'item-map-1', name: 'British Museum', category: 'museum', completed: false, osm_id: '123', visitedAt: null as string | null, notes: null as string | null, lat: 51.5194, lng: -0.1269 },
+  { documentId: 'item-map-2', name: 'Hyde Park', category: 'park', completed: false, osm_id: '456', visitedAt: null as string | null, notes: null as string | null, lat: 51.5074, lng: -0.1657 },
 ];
 
 describe('MyList — map toggle', () => {

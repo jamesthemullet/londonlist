@@ -2,7 +2,18 @@
 import { Button } from '../button/button';
 import styles from './form.module.css';
 
-const isValidEmail = (email) => {
+type FormData = { email: string; password: string };
+type Props = {
+  title: string;
+  buttonText: string;
+  formData: FormData;
+  setFormData: (data: FormData) => void;
+  callback: () => void;
+  error: { message: string } | null;
+  isLogin: boolean;
+};
+
+const isValidEmail = (email: string) => {
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailPattern.test(email);
 };
@@ -15,7 +26,7 @@ export default function Form({
   callback,
   error,
   isLogin,
-}) {
+}: Props) {
   const isEmailInvalid = !formData.email || !isValidEmail(formData.email);
   return (
     <section className={styles.container}>

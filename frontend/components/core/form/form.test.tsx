@@ -8,7 +8,7 @@ const baseProps = {
   formData: { email: '', password: '' },
   setFormData: jest.fn(),
   callback: jest.fn(),
-  error: null,
+  error: null as { message: string } | null,
   isLogin: false,
 };
 

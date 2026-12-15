@@ -35,7 +35,7 @@ export type MapItem = {
   category: string | null;
 };
 
-function FitBounds({ items }: { items: MapItem[] }) {
+function FitBounds({ items }: { items: MapItem[] }): null {
   const map = useMap();
   useEffect(() => {
     if (items.length === 0) return;

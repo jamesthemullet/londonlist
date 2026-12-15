@@ -133,7 +133,7 @@ describe("buildSitemapEntries", () => {
 	});
 
 	it("excludes profile entries for null usernames", () => {
-		const lists = [{ documentId: "x", username: null }];
+		const lists = [{ documentId: "x", username: null as string | null }];
 		const entries = buildSitemapEntries(lists);
 		const profileEntries = entries.filter((e) => e.loc.startsWith("/profile/"));
 		expect(profileEntries.length).toBe(0);

@@ -16,7 +16,7 @@ const makeMockList = (n: number) => ({
   __typename: 'ListEntity',
   documentId: `list_${n}`,
   name: `List ${n}`,
-  description: null,
+  description: null as string | null,
   isPublic: false,
   viewCount: 0,
   itemCount: 0,
