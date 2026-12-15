@@ -42,10 +42,6 @@ export default {
       });
     }
 
-    await strapi.db.query('api::list-setting.list-setting').deleteMany({
-      where: { user: { id: user.id } },
-    });
-
     await strapi.db.query('plugin::users-permissions.user').delete({
       where: { id: user.id },
     });

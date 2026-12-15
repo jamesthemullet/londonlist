@@ -7,8 +7,8 @@ only list and account state is persisted here.
 
 ## Content types (`src/api`)
 
-- `list`, `list-item` — a user's personal to-do list and its individual place entries.
-- `list-setting` — per-list visibility settings (public/private).
+- `list`, `list-item` — a user's personal to-do list and its individual place entries, including
+  per-list visibility (public/private).
 - `account` — custom account-management endpoints (delete account, etc.) layered on top of the
   built-in `users-permissions` plugin.
 - `stripe` — checkout, billing portal, and webhook handling for Pro subscriptions.
