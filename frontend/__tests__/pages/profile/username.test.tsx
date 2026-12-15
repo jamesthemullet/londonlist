@@ -5,6 +5,13 @@ jest.mock('../../../context/AppContext', () => ({
   useAppContext: jest.fn(),
 }));
 
+jest.mock('../../../components/share-buttons/share-buttons', () => ({
+  __esModule: true,
+  default: ({ url, title }: { url: string; title: string }) => (
+    <div data-testid="share-buttons" data-url={url} data-title={title} />
+  ),
+}));
+
 jest.mock('next/head', () => ({
   __esModule: true,
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -251,6 +258,58 @@ describe('buildProfileJsonLd', () => {
   it('returns an empty hasPart array when the user has no lists', () => {
     const result = buildProfileJsonLd('alice', [], SITE) as Record<string, unknown>;
     expect(result.hasPart).toEqual([]);
+  });
+});
+
+// ─── ProfilePage — share section ─────────────────────────────────────────
+
+describe('ProfilePage — share section', () => {
+  it('shows the share section when the logged-in user views their own profile', () => {
+    mockUseAppContext.mockReturnValue({
+      user: { id: '1', documentId: 'd1', username: 'alice', email: 'alice@example.com', isPro: false },
+      initialized: true,
+      setUser: jest.fn(),
+    });
+    render(<ProfilePage profileData={PROFILE_DATA} username="alice" />);
+    expect(screen.getByRole('region', { name: 'Share your profile' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Share your profile' })).toBeInTheDocument();
+  });
+
+  it('passes the correct profile URL to ShareButtons', () => {
+    mockUseAppContext.mockReturnValue({
+      user: { id: '1', documentId: 'd1', username: 'alice', email: 'alice@example.com', isPro: false },
+      initialized: true,
+      setUser: jest.fn(),
+    });
+    render(<ProfilePage profileData={PROFILE_DATA} username="alice" />);
+    const shareButtons = screen.getByTestId('share-buttons');
+    expect(shareButtons).toHaveAttribute('data-url', expect.stringContaining('/profile/alice'));
+  });
+
+  it('hides the share section when viewing another user\'s profile', () => {
+    mockUseAppContext.mockReturnValue({
+      user: { id: '2', documentId: 'd2', username: 'bob', email: 'bob@example.com', isPro: false },
+      initialized: true,
+      setUser: jest.fn(),
+    });
+    render(<ProfilePage profileData={PROFILE_DATA} username="alice" />);
+    expect(screen.queryByRole('region', { name: 'Share your profile' })).not.toBeInTheDocument();
+  });
+
+  it('hides the share section when not logged in', () => {
+    mockUseAppContext.mockReturnValue({ user: null, initialized: true, setUser: jest.fn() });
+    render(<ProfilePage profileData={PROFILE_DATA} username="alice" />);
+    expect(screen.queryByRole('region', { name: 'Share your profile' })).not.toBeInTheDocument();
+  });
+
+  it('hides the share section before context is initialized', () => {
+    mockUseAppContext.mockReturnValue({
+      user: { id: '1', documentId: 'd1', username: 'alice', email: 'alice@example.com', isPro: false },
+      initialized: false,
+      setUser: jest.fn(),
+    });
+    render(<ProfilePage profileData={PROFILE_DATA} username="alice" />);
+    expect(screen.queryByRole('region', { name: 'Share your profile' })).not.toBeInTheDocument();
   });
 });
 

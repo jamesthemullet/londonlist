@@ -1509,3 +1509,27 @@ describe('MyListPage — close upgrade modal', () => {
     expect(screen.queryByTestId('upgrade-modal')).not.toBeInTheDocument();
   });
 });
+
+describe('MyListPage — view profile link', () => {
+  it('shows a link to the user\'s public profile', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: ONE_LIST } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    const link = screen.getByRole('link', { name: /view your public profile/i });
+    expect(link).toBeInTheDocument();
+    expect(link).toHaveAttribute('href', '/profile/alice');
+  });
+
+  it('shows the profile link for Pro users too', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { myLists: ONE_LIST } });
+    mockUseAppContext.mockReturnValue({ user: MOCK_PRO_USER, initialized: true });
+
+    render(<MyListPage />);
+
+    expect(screen.getByRole('link', { name: /view your public profile/i })).toBeInTheDocument();
+  });
+});

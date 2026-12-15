@@ -1,6 +1,7 @@
 import Head from 'next/head';
 import Link from 'next/link';
 import type { GetServerSideProps } from 'next';
+import ShareButtons from '../../components/share-buttons/share-buttons';
 import { useAppContext } from '../../context/AppContext';
 import { buildOgImageUrl } from '../../lib/og-image';
 import { safeJsonLd } from '../../lib/json-ld';
@@ -124,6 +125,19 @@ export default function ProfilePage({ profileData, username }: Props) {
               );
             })}
           </ul>
+        )}
+
+        {initialized && user?.username === username && (
+          <section className={styles.shareSection} aria-label="Share your profile">
+            <h2 className={styles.shareSectionHeading}>Share your profile</h2>
+            <p className={styles.shareSectionText}>
+              Let friends and family discover your London lists.
+            </p>
+            <ShareButtons
+              url={`${SITE_URL}/profile/${username}`}
+              title={`${username}'s London Lists on London List`}
+            />
+          </section>
         )}
       </div>
 
