@@ -18,7 +18,6 @@ export default {
 
     extensionService.shadowCRUD('api::list.list').disable();
     extensionService.shadowCRUD('api::list-item.list-item').disable();
-    extensionService.shadowCRUD('api::list-setting.list-setting').disableQueries();
     extensionService.shadowCRUD('api::city-interest.city-interest').disable();
 
     extensionService.use(() => ({
@@ -91,7 +90,6 @@ export default {
         extend type Query {
           myLists: [ListEntity]
           listItems(filters: ListItemFilters, sort: [String]): [ListItem]!
-          listSettings: [ListSetting]!
           place(osm_id: String!): PublicPlace
           placesByArea(area: String!): [PublicPlace]
           relatedPlaces(osm_id: String!, limit: Int): [PublicPlace!]!
@@ -238,15 +236,6 @@ export default {
               });
             },
           },
-          listSettings: {
-            async resolve(_parent, _args, context) {
-              const user = requireUser(context);
-
-              return strapi.documents('api::list-setting.list-setting').findMany({
-                filters: { user: { id: { $eq: user.id } } },
-              });
-            },
-          },
           myLists: {
             async resolve(_parent, _args, context) {
               const user = requireUser(context);
@@ -341,34 +330,6 @@ export default {
                   user: user.id,
                   list: listDocumentId ?? null,
                 },
-              });
-            },
-          },
-          createListSetting: {
-            async resolve(_parent, args, context) {
-              const user = requireUser(context);
-
-              return strapi.documents('api::list-setting.list-setting').create({
-                data: { ...args.data, user: user.id },
-              });
-            },
-          },
-          updateListSetting: {
-            async resolve(_parent, args, context) {
-              const user = requireUser(context);
-
-              assertOwned(
-                await strapi.documents('api::list-setting.list-setting').findOne({
-                  documentId: args.documentId,
-                  populate: ['user'],
-                }),
-                user.id,
-              );
-
-              const { isPublic } = args.data ?? {};
-              return strapi.documents('api::list-setting.list-setting').update({
-                documentId: args.documentId,
-                data: { isPublic },
               });
             },
           },
@@ -589,8 +550,6 @@ async function grantPermissions(strapi) {
   if (!authenticatedRole) return;
 
   const actions = [
-    'api::list-setting.list-setting.find',
-    'api::list-setting.list-setting.create',
     'api::stripe.stripe.createCheckoutSession',
     'api::stripe.stripe.confirmCheckoutSession',
     'api::stripe.stripe.createCustomerPortalSession',
@@ -602,8 +561,6 @@ async function grantPermissions(strapi) {
     'api::list-item.list-item.create',
     'api::list-item.list-item.update',
     'api::list-item.list-item.delete',
-    'api::list-setting.list-setting.findOne',
-    'api::list-setting.list-setting.update',
     'api::list.list.find',
     'api::list.list.findOne',
     'api::list.list.create',
