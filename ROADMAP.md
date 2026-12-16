@@ -45,6 +45,16 @@ accounts are registered. See GitHub issue #239 (`needs-human`).
 - [ ] Near-limit upgrade nudge when a free user approaches the place or list limit.
 - [ ] Annual plan option on the pricing page alongside the monthly plan.
 
+### Analytics — *all jobs*
+There are no analytics on the site yet, so there's no way to tell whether Pro upgrades, list
+sharing or the booking links get used. Add Cloudflare Web Analytics: it's free and cookieless, so
+it needs no consent banner.
+
+- [ ] **(human: routines skip this)** Create a Cloudflare Web Analytics site for londonlist and set
+  its beacon token as `NEXT_PUBLIC_CF_BEACON_TOKEN` in production.
+- [ ] Load the Cloudflare beacon script in `frontend/pages/_document.tsx` when
+  `NEXT_PUBLIC_CF_BEACON_TOKEN` is set, and render nothing when it isn't.
+
 ### Discovery & SEO — *Acquisition*
 - [ ] Schema.org `BreadcrumbList` on place and area pages.
 - [ ] `hreflang` / language meta once internationalisation is considered.
