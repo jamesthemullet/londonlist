@@ -74,6 +74,15 @@ export default function handler(req: NextRequest) {
         )}
       </div>
     ),
-    { width: 1200, height: 630 },
+    {
+      width: 1200,
+      height: 630,
+      // next/og's default has no s-maxage, so Vercel's CDN didn't cache it and every
+      // fetch re-ran this Edge function. The URL encodes all inputs, so caching is safe.
+      // Lowercase key so it replaces the default header rather than merging with it.
+      headers: {
+        'cache-control': 'public, immutable, no-transform, max-age=31536000, s-maxage=31536000',
+      },
+    },
   );
 }
