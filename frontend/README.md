@@ -30,7 +30,7 @@ set local overrides):
 | Variable | Purpose | Default |
 |---|---|---|
 | `STRAPI_URL` | Base URL of the Strapi backend (GraphQL + REST) | `http://127.0.0.1:1337` |
-| `NEXT_PUBLIC_SITE_URL` | Public site URL, used for canonical/OG tags and sitemaps | `https://londonlist.vercel.app` |
+| `NEXT_PUBLIC_SITE_URL` | Public site URL, used for canonical/OG tags and sitemaps | `https://londonlist.orange-sky-0189.workers.dev` |
 | `NEXT_PUBLIC_OPENTABLE_AFFILIATE_ID` | OpenTable affiliate ID for booking links | — |
 | `NEXT_PUBLIC_BOOKING_AFFILIATE_ID` | Booking.com affiliate ID for booking links | — |
 | `NEXT_PUBLIC_VIATOR_AFFILIATE_ID` | Viator affiliate ID for booking links | — |

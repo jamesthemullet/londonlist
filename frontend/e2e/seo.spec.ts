@@ -13,8 +13,8 @@ test.describe('Sitemap', () => {
 
     expect(body).toContain('<?xml version="1.0" encoding="UTF-8"?>');
     expect(body).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
-    expect(body).toContain('<loc>https://londonlist.vercel.app/area/bloomsbury</loc>');
-    expect(body).toContain('<loc>https://londonlist.vercel.app/templates/london-weekend-icons</loc>');
-    expect(body).toContain('<loc>https://londonlist.vercel.app/explore/museum</loc>');
+    expect(body).toContain('<loc>https://londonlist.orange-sky-0189.workers.dev/area/bloomsbury</loc>');
+    expect(body).toContain('<loc>https://londonlist.orange-sky-0189.workers.dev/templates/london-weekend-icons</loc>');
+    expect(body).toContain('<loc>https://londonlist.orange-sky-0189.workers.dev/explore/museum</loc>');
   });
 });
