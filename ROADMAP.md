@@ -1,6 +1,6 @@
 # Product Roadmap — London List
 
-The core product is now live at https://londonlist.vercel.app. Users can search places,
+The core product is now live at https://londonlist.orange-sky-0189.workers.dev. Users can search places,
 save them to named lists, browse by area or category, share lists publicly, copy templates,
 and upgrade to Pro via Stripe. The focus shifts to monetisation, deeper engagement, and
 SEO-driven acquisition.

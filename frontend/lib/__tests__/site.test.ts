@@ -2,7 +2,7 @@ import { SITE_URL, API_URL, buildListUrl } from '../site';
 
 describe('site constants', () => {
   it('SITE_URL falls back to the vercel URL', () => {
-    expect(SITE_URL).toBe(process.env.NEXT_PUBLIC_SITE_URL || 'https://londonlist.vercel.app');
+    expect(SITE_URL).toBe(process.env.NEXT_PUBLIC_SITE_URL || 'https://londonlist.orange-sky-0189.workers.dev');
   });
 
   it('API_URL falls back to localhost', () => {

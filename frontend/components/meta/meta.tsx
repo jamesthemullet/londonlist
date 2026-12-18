@@ -1,8 +1,9 @@
 import Head from 'next/head';
 import { buildOgImageUrl } from '../../lib/og-image';
+import { SITE_URL } from '../../lib/site';
 
 export default function Meta({ currentUrl }: { currentUrl: string }) {
-  const siteAddress = 'https://londonlist.vercel.app';
+  const siteAddress = SITE_URL;
   const defaultImageUrl = buildOgImageUrl({ title: 'London List — Your London Bucket List App' }, siteAddress);
   const description = 'Your to-do list for London — find curated lists of things to do in London';
   return (

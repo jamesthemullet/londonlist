@@ -2,7 +2,7 @@
 
 Browse, save and share the best of London. Search places across the city, build curated lists, track what you've visited, and share your London itineraries with others. Includes area and category browsing, templates, public profiles, place pages, booking links, and a Pro tier powered by Stripe.
 
-Live: https://londonlist.vercel.app
+Live: https://londonlist.orange-sky-0189.workers.dev
 
 ## Tech stack
 
