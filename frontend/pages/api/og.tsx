@@ -1,5 +1,4 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { ImageResponse } from "next/og";
 import {
 	buildOgMeta,
 	ogTitleFontSize,
@@ -21,6 +20,14 @@ export default async function handler(
 
 	const fontSize = ogTitleFontSize(title);
 
+	// Imported here, not from "next/og": OpenNext only swaps @vercel/og for its Workers
+	// (edge) build when the route itself imports it. next/og's own import is never patched,
+	// so on Cloudflare it loads the Node build, which reads files and compiles Wasm at runtime.
+	// webpackIgnore keeps it a native import() for that patch to find (webpack would
+	// otherwise turn it into a require()).
+	const { ImageResponse } = await import(
+		/* webpackIgnore: true */ "next/dist/compiled/@vercel/og/index.node.js"
+	);
 	const image = new ImageResponse(
 		<div
 			style={{
