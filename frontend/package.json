@@ -17,7 +17,10 @@
     "test": "jest",
     "test:coverage": "jest --coverage",
     "test:e2e": "playwright test",
-    "knip": "knip"
+    "knip": "knip",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@apollo/client": "^4.0.0",
@@ -27,7 +30,7 @@
     "graphql": "17.1.0",
     "js-cookie": "3.0.8",
     "leaflet": "^1.9.4",
-    "next": "16.5.1",
+    "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-leaflet": "^5.0.0",
@@ -36,7 +39,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.0.0",
-    "@next/bundle-analyzer": "16.5.1",
+    "@next/bundle-analyzer": "16.5.3",
+    "@opennextjs/cloudflare": "^1.21.1",
     "@playwright/test": "^1.60.0",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^8.0.0",
@@ -48,6 +52,9 @@
     "babel-jest": "^30.3.0",
     "jest": "^30.3.0",
     "jest-environment-jsdom": "^30.3.0",
-    "knip": "^6.16.1"
-  }
+    "knip": "^6.16.1",
+    "react-server-dom-webpack": "19.3.1",
+    "wrangler": "^4.175.0"
+  },
+  "packageManager": "yarn@1.22.22"
 }
