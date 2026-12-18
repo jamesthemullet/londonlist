@@ -1,4 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "bash scripts/vercel-ignore-build.sh"
+  "ignoreCommand": "bash scripts/vercel-ignore-build.sh",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "destination": "https://londonlist.orange-sky-0189.workers.dev/:path*",
+      "permanent": true
+    }
+  ]
 }
