@@ -208,7 +208,7 @@ describe('useCopyList', () => {
     const createItemMock = jest.fn().mockResolvedValue({ data: {} });
     setupMutationMocks(createListMock, createItemMock);
 
-    const itemsWithNullCategory = [{ osm_id: 'node/3', name: 'Some Place', category: undefined }];
+    const itemsWithNullCategory = [{ osm_id: 'node/3', name: 'Some Place', category: undefined as string | null | undefined }];
     const { result } = renderHook(() => useCopyList('My List', itemsWithNullCategory));
 
     await act(async () => {

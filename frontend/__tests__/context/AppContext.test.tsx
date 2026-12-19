@@ -51,7 +51,7 @@ function SetUserConsumer() {
   );
 }
 
-function BadConsumer() {
+function BadConsumer(): null {
   useAppContext();
   return null;
 }

@@ -18,7 +18,6 @@ export default {
 
     extensionService.shadowCRUD('api::list.list').disable();
     extensionService.shadowCRUD('api::list-item.list-item').disable();
-    extensionService.shadowCRUD('api::list-setting.list-setting').disable();
     extensionService.shadowCRUD('api::city-interest.city-interest').disable();
 
     extensionService.use(() => ({

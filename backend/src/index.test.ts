@@ -111,17 +111,13 @@ describe('register — shadowCRUD', () => {
 });
 
 describe('register — GraphQL schema', () => {
-  const generatedByShadowCRUD: string[] = [];
-
   // Strapi refuses to start if a resolver has no matching field in the schema.
   it.each(['Query', 'Mutation'] as const)('declares a schema field for every %s resolver', (type) => {
     const { typeDefs, resolvers } = getExtension({});
     const body = typeDefs.split(`extend type ${type} {`)[1]?.split('}')[0] ?? '';
     const declared = [...body.matchAll(/^\s*(\w+)\s*[(:]/gm)].map((match) => match[1]);
 
-    const undeclared = Object.keys(resolvers[type]).filter(
-      (field) => !declared.includes(field) && !generatedByShadowCRUD.includes(`${type}.${field}`),
-    );
+    const undeclared = Object.keys(resolvers[type]).filter((field) => !declared.includes(field));
 
     expect(undeclared).toEqual([]);
   });

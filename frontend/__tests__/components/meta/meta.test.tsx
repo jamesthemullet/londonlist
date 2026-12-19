@@ -43,7 +43,7 @@ describe('Meta component', () => {
     const ogUrl =
       q('meta[property="og:url"]') ?? document.head.querySelector('meta[property="og:url"]');
     const content = ogUrl?.getAttribute('content') ?? '';
-    expect(content).toBe('https://londonlist.vercel.app/');
+    expect(content).toBe('https://londonlist.orange-sky-0189.workers.dev/');
   });
 
   it('uses an absolute URL for the OG image', () => {

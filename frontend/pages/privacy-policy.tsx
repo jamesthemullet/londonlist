@@ -115,7 +115,7 @@ export default function PrivacyPolicyPage() {
                 .
               </li>
               <li>
-                <strong>Vercel</strong> — web hosting and edge infrastructure.
+                <strong>Cloudflare</strong> — web hosting and edge infrastructure.
               </li>
             </ul>
           </div>
