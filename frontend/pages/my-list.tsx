@@ -613,7 +613,12 @@ export default function MyListPage() {
       </Head>
       <div className={styles.page}>
         <div className={styles.pageHeader}>
-          <h1 className={styles.heading}>My Lists</h1>
+          <div className={styles.headingGroup}>
+            <h1 className={styles.heading}>My Lists</h1>
+            <Link href={`/profile/${user.username}`} className={styles.profileLink}>
+              View your public profile &rarr;
+            </Link>
+          </div>
           {!isPro && (
             <section className={styles.usage} aria-label="List usage">
               <span className={styles.usageCount}>
