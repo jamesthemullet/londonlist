@@ -136,3 +136,21 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+.shareSection {
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid #e5e5e5;
+}
+
+.shareSectionHeading {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0 0 0.35rem;
+}
+
+.shareSectionText {
+  font-size: 0.875rem;
+  color: #595959;
+  margin: 0 0 1rem;
+}
