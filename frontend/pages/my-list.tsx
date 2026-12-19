@@ -733,6 +733,7 @@ export default function MyListPage() {
               listId={activeList.documentId}
               listName={activeList.name}
               shareUrl={activeList.isPublic ? publicListUrl : undefined}
+              isPro={isPro}
               header={listHeader}
               search={
                 <PlaceSearch
