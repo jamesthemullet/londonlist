@@ -1,6 +1,7 @@
 import { gql } from '@apollo/client';
 import { useMutation, useQuery } from '@apollo/client/react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import Loader from '../Loader';
 import MilestoneCelebration from '../milestone-celebration/milestone-celebration';
@@ -10,6 +11,7 @@ import BookingLinks from '../booking-links/booking-links';
 import OpenInMapsButton from '../open-in-maps-button/open-in-maps-button';
 import { useAuthHeader } from '../../hooks/use-auth-header';
 import { useStreak } from '../../hooks/use-streak';
+import { buildCsvContent, downloadCsv, sanitiseFilename } from '../../lib/export-csv';
 import styles from './my-list.module.css';
 import type { MapItem } from '../map/list-map';
 
@@ -102,6 +104,7 @@ type Props = {
   listId: string;
   listName: string;
   shareUrl?: string;
+  isPro?: boolean;
   /** List title, description and actions, shown at the top of the main column */
   header?: ReactNode;
   /** Place search, shown between the progress bar and the item sections */
@@ -116,6 +119,7 @@ export default function MyList({
   listId,
   listName,
   shareUrl,
+  isPro = false,
   header,
   search,
   sidebarTop,
@@ -335,6 +339,35 @@ export default function MyList({
             </div>
             {todoWithCoords.length > 0 && (
               <OpenInMapsButton places={todoWithCoords} className={styles.openInMaps} />
+            )}
+          </section>
+        )}
+        {hasItems && (
+          <section className={styles.exportPanel} aria-label="Export list">
+            <div className={styles.exportPanelHeader}>
+              <h3 className={styles.panelHeading}>Export</h3>
+              {!isPro && <span className={styles.exportProBadge}>Pro</span>}
+            </div>
+            {isPro ? (
+              <button
+                type="button"
+                className={styles.exportButton}
+                onClick={() => {
+                  const csv = buildCsvContent(items);
+                  downloadCsv(`${sanitiseFilename(listName)}.csv`, csv);
+                }}
+              >
+                Download as CSV
+              </button>
+            ) : (
+              <div className={styles.exportLocked}>
+                <p className={styles.exportLockedText}>
+                  Download your full list as a CSV file.
+                </p>
+                <Link href="/pricing" className={styles.exportUpgradeLink}>
+                  Upgrade to Pro to export
+                </Link>
+              </div>
             )}
           </section>
         )}
