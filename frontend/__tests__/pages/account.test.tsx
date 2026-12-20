@@ -5,6 +5,10 @@ jest.mock('../../context/AppContext', () => ({
   useAppContext: jest.fn(),
 }));
 
+jest.mock('../../hooks/use-plan-limits', () => ({
+  usePlanLimits: () => ({ freeListLimit: 3, freeItemLimit: 20 }),
+}));
+
 jest.mock('next/head', () => ({
   __esModule: true,
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -75,10 +79,10 @@ afterEach(() => {
 });
 
 describe('AccountPage — redirect', () => {
-  it('redirects to /login when user is not authenticated', () => {
+  it('redirects to /login?next=/account when user is not authenticated', () => {
     mockUseAppContext.mockReturnValue({ user: null, setUser: mockSetUser, initialized: true });
     render(<AccountPage />);
-    expect(mockPush).toHaveBeenCalledWith('/login');
+    expect(mockPush).toHaveBeenCalledWith('/login?next=/account');
   });
 
   it('renders nothing while auth is uninitialised', () => {

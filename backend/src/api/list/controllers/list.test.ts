@@ -2,10 +2,12 @@ const listDocuments = {
   findMany: jest.fn(),
   findOne: jest.fn(),
   update: jest.fn(),
+  count: jest.fn(),
 };
 
 const listItemDocuments = {
   findMany: jest.fn(),
+  count: jest.fn(),
 };
 
 const mockStrapi = {
@@ -19,7 +21,7 @@ const mockStrapi = {
   },
 };
 
-const userQuery = { findMany: jest.fn() };
+const userQuery = { findMany: jest.fn(), count: jest.fn() };
 
 jest.mock('@strapi/strapi', () => ({
   factories: {
@@ -34,6 +36,7 @@ const listController = listControllerFactory as unknown as {
   getAllPublicLists: (ctx: MockCtx) => Promise<unknown>;
   getPublicListsByUsername: (ctx: MockCtx) => Promise<unknown>;
   getPublicList: (ctx: MockCtx) => Promise<unknown>;
+  getStats: (ctx: MockCtx) => Promise<void>;
 };
 
 type MockCtx = Record<string, unknown>;
@@ -142,13 +145,13 @@ describe('list controller', () => {
       });
     });
 
-    it('sets isFeatured true when list owner is Pro', async () => {
+    it('marks lists owned by a Pro user as featured', async () => {
       listDocuments.findMany.mockResolvedValue([
         {
-          documentId: 'list-pro',
+          documentId: 'list-3',
           name: 'Pro List',
-          user: { username: 'prouser', isPro: true },
-          viewCount: 1,
+          user: { username: 'bob', isPro: true },
+          viewCount: 0,
           description: null,
           list_items: [],
         },
@@ -160,11 +163,11 @@ describe('list controller', () => {
       expect(result).toEqual({
         data: [
           {
-            documentId: 'list-pro',
+            documentId: 'list-3',
             name: 'Pro List',
             description: null,
-            username: 'prouser',
-            viewCount: 1,
+            username: 'bob',
+            viewCount: 0,
             itemCount: 0,
             categories: [],
             isFeatured: true,
@@ -320,6 +323,47 @@ describe('list controller', () => {
         description: 'desc',
         viewCount: 5,
       });
+    });
+  });
+
+  describe('getStats', () => {
+    it('returns counts of public lists, all places, and users', async () => {
+      listDocuments.count.mockResolvedValue(12);
+      listItemDocuments.count.mockResolvedValue(347);
+      userQuery.count.mockResolvedValue(89);
+
+      const ctx = createCtx();
+      await listController.getStats(ctx);
+
+      expect(ctx.body).toEqual({
+        publicListCount: 12,
+        placeCount: 347,
+        userCount: 89,
+      });
+    });
+
+    it('queries public lists only', async () => {
+      listDocuments.count.mockResolvedValue(0);
+      listItemDocuments.count.mockResolvedValue(0);
+      userQuery.count.mockResolvedValue(0);
+
+      const ctx = createCtx();
+      await listController.getStats(ctx);
+
+      expect(listDocuments.count).toHaveBeenCalledWith({
+        filters: { isPublic: { $eq: true } },
+      });
+    });
+
+    it('queries all list items with no filter', async () => {
+      listDocuments.count.mockResolvedValue(0);
+      listItemDocuments.count.mockResolvedValue(0);
+      userQuery.count.mockResolvedValue(0);
+
+      const ctx = createCtx();
+      await listController.getStats(ctx);
+
+      expect(listItemDocuments.count).toHaveBeenCalledWith({});
     });
   });
 });

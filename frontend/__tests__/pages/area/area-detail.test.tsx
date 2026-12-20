@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import AreaPage, { getServerSideProps } from '../../../pages/area/[area]';
+import AreaPage, { buildAreaBreadcrumbJsonLd, getServerSideProps } from '../../../pages/area/[area]';
 import type { Place } from '../../../pages/area/[area]';
 
 jest.mock('../../../context/AppContext', () => ({
@@ -142,6 +142,24 @@ describe('AreaPage — empty state', () => {
   });
 });
 
+describe('AreaPage — fetch error state', () => {
+  it('shows a distinct error message instead of the "no places" empty state', () => {
+    render(<AreaPage {...BLOOMSBURY_PROPS} places={[]} fetchError />);
+    expect(screen.getByText(/something went wrong loading places in Bloomsbury/i)).toBeInTheDocument();
+    expect(screen.queryByText(/no places saved in Bloomsbury yet/i)).not.toBeInTheDocument();
+  });
+
+  it('does not show the registration CTA in the error state', () => {
+    render(<AreaPage {...BLOOMSBURY_PROPS} places={[]} fetchError />);
+    expect(screen.queryByRole('link', { name: /be the first to add places here/i })).not.toBeInTheDocument();
+  });
+
+  it('shows the normal empty state when fetchError is not set', () => {
+    render(<AreaPage {...BLOOMSBURY_PROPS} places={[]} />);
+    expect(screen.queryByText(/something went wrong loading places/i)).not.toBeInTheDocument();
+  });
+});
+
 describe('AreaPage — populated state', () => {
   const places = [MUSEUM_PLACE, PARK_PLACE];
 
@@ -246,6 +264,41 @@ describe('AreaPage — logged-out CTA banner', () => {
   });
 });
 
+describe('buildAreaBreadcrumbJsonLd', () => {
+  const SITE = 'https://londonlist.vercel.app';
+
+  it('returns a BreadcrumbList', () => {
+    const ld = buildAreaBreadcrumbJsonLd('Bloomsbury', 'bloomsbury', SITE) as Record<string, unknown>;
+    expect(ld['@type']).toBe('BreadcrumbList');
+  });
+
+  it('has four items', () => {
+    const ld = buildAreaBreadcrumbJsonLd('Bloomsbury', 'bloomsbury', SITE) as { itemListElement: unknown[] };
+    expect(ld.itemListElement).toHaveLength(4);
+  });
+
+  it('first item is Home', () => {
+    const ld = buildAreaBreadcrumbJsonLd('Bloomsbury', 'bloomsbury', SITE) as {
+      itemListElement: { position: number; name: string; item?: string }[];
+    };
+    expect(ld.itemListElement[0]).toEqual({ '@type': 'ListItem', position: 1, name: 'Home', item: SITE });
+  });
+
+  it('third item is Browse by area', () => {
+    const ld = buildAreaBreadcrumbJsonLd('Bloomsbury', 'bloomsbury', SITE) as {
+      itemListElement: { position: number; name: string; item?: string }[];
+    };
+    expect(ld.itemListElement[2]).toEqual({ '@type': 'ListItem', position: 3, name: 'Browse by area', item: `${SITE}/area` });
+  });
+
+  it('fourth item is the area with its URL', () => {
+    const ld = buildAreaBreadcrumbJsonLd('Bloomsbury', 'bloomsbury', SITE) as {
+      itemListElement: { position: number; name: string; item?: string }[];
+    };
+    expect(ld.itemListElement[3]).toEqual({ '@type': 'ListItem', position: 4, name: 'Bloomsbury', item: `${SITE}/area/bloomsbury` });
+  });
+});
+
 describe('getServerSideProps', () => {
   // biome-ignore lint/suspicious/noExplicitAny: minimal context mock
   const makeContext = (area: string) => ({ params: { area }, req: {}, res: {}, query: {}, resolvedUrl: `/area/${area}` }) as any;
@@ -257,7 +310,7 @@ describe('getServerSideProps', () => {
     expect(result).toEqual({ notFound: true });
   });
 
-  it('returns props with empty places when the API call throws', async () => {
+  it('returns props with empty places and fetchError when the API call throws', async () => {
     global.fetch = jest.fn().mockRejectedValue(new Error('Network error'));
     const result = await getServerSideProps(makeContext('bloomsbury'));
     expect(result).toEqual({
@@ -266,11 +319,12 @@ describe('getServerSideProps', () => {
         areaSlug: 'bloomsbury',
         areaLabel: expect.any(String),
         areaDescription: expect.any(String),
+        fetchError: true,
       },
     });
   });
 
-  it('returns props with empty places when the API returns a non-ok response', async () => {
+  it('returns props with empty places and fetchError when the API returns a non-ok response', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: false });
     const result = await getServerSideProps(makeContext('camden'));
     expect(result).toEqual({
@@ -279,6 +333,7 @@ describe('getServerSideProps', () => {
         areaSlug: 'camden',
         areaLabel: expect.any(String),
         areaDescription: expect.any(String),
+        fetchError: true,
       },
     });
   });
@@ -321,7 +376,7 @@ describe('getServerSideProps', () => {
   it('includes the correct areaLabel and areaDescription from AREA_META', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ data: { placesByArea: [] } }),
+      json: async () => ({ data: { placesByArea: [] as unknown[] } }),
     });
     const result = await getServerSideProps(makeContext('bloomsbury')) as { props: Record<string, unknown> };
     expect(result.props.areaLabel).toBeTruthy();

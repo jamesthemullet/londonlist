@@ -2,7 +2,18 @@
 import { Button } from '../button/button';
 import styles from './form.module.css';
 
-const isValidEmail = (email) => {
+type FormData = { email: string; password: string };
+type Props = {
+  title: string;
+  buttonText: string;
+  formData: FormData;
+  setFormData: (data: FormData) => void;
+  callback: () => void;
+  error: { message: string } | null;
+  isLogin: boolean;
+};
+
+const isValidEmail = (email: string) => {
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailPattern.test(email);
 };
@@ -15,14 +26,14 @@ export default function Form({
   callback,
   error,
   isLogin,
-}) {
+}: Props) {
   const isEmailInvalid = !formData.email || !isValidEmail(formData.email);
   return (
     <section className={styles.container}>
       <div>
         <div>
           <div>
-            <h3>{title}</h3>
+            <h1>{title}</h1>
           </div>
           <form onSubmit={(e) => { e.preventDefault(); callback(); }}>
             <div>
@@ -35,6 +46,7 @@ export default function Form({
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 className={styles.input}
+                aria-describedby={error ? 'form-error' : undefined}
               />
             </div>
             {isLogin && (
@@ -48,10 +60,11 @@ export default function Form({
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   className={styles.input}
+                  aria-describedby={error ? 'form-error' : undefined}
                 />
               </div>
             )}
-            {error && <p className={styles.error} role="alert">Error: {error.message}</p>}
+            {error && <p id="form-error" className={styles.error} role="alert">Error: {error.message}</p>}
             <Button type="submit" disabled={isEmailInvalid}>
               {buttonText}
             </Button>

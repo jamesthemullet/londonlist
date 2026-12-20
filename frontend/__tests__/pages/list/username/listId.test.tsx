@@ -1,3 +1,4 @@
+import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import PublicListPage, { buildItemListJsonLd, CopyListButton, buildOgDescription, selectRelatedLists, getServerSideProps } from '../../../../pages/list/[username]/[listId]';
 import { buildPlaceUrl } from '../../../../lib/place';
@@ -16,6 +17,10 @@ jest.mock('@apollo/client', () => ({
 
 jest.mock('../../../../hooks/use-auth-header', () => ({
   useAuthHeader: jest.fn(() => ({ Authorization: 'Bearer test-token' })),
+}));
+
+jest.mock('../../../../hooks/use-plan-limits', () => ({
+  usePlanLimits: () => ({ freeListLimit: 3, freeItemLimit: 20 }),
 }));
 
 import { useMutation } from '@apollo/client/react';
@@ -51,10 +56,28 @@ jest.mock('next/dynamic', () => () => {
   return MockListMap;
 });
 
+jest.mock('../../../../components/open-in-maps-button/open-in-maps-button', () => ({
+  __esModule: true,
+  default: ({ places }: { places: { lat: number; lng: number }[] }) => (
+    <div data-testid="open-in-maps-mock" data-place-count={places.length} />
+  ),
+}));
+
 import { useAppContext } from '../../../../context/AppContext';
 const mockUseAppContext = useAppContext as jest.Mock;
 
-const TODO_ITEM = {
+type TestListItem = {
+  documentId: string;
+  name: string;
+  category: string | null;
+  completed: boolean;
+  osm_id: string;
+  visitedAt: string | null;
+  notes?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+};
+const TODO_ITEM: TestListItem = {
   documentId: 'item-1',
   name: 'British Museum',
   category: 'museum',
@@ -81,16 +104,6 @@ afterEach(() => {
   jest.resetAllMocks();
 });
 
-describe('PublicListPage — not_found state', () => {
-  it('renders "List not found" when pageState is not_found', () => {
-    render(
-      <PublicListPage pageState="not_found" listData={null} username="alice" listId="list-abc" />,
-    );
-
-    expect(screen.getByText('List not found.')).toBeInTheDocument();
-  });
-});
-
 describe('PublicListPage — private state', () => {
   it('renders "This list is private" when pageState is private', () => {
     render(
@@ -106,6 +119,14 @@ describe('PublicListPage — private state', () => {
     );
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent("alice's List");
+  });
+
+  it('sets a noindex robots meta tag when the list is private', () => {
+    render(
+      <PublicListPage pageState="private" listData={null} username="alice" listId="list-abc" />,
+    );
+
+    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   });
 });
 
@@ -172,7 +193,7 @@ describe('PublicListPage — found state with items', () => {
 
 describe('PublicListPage — found state with empty list', () => {
   const emptyListData = {
-    data: [],
+    data: [] as TestListItem[],
     username: 'alice',
     listName: 'Empty List',
   };
@@ -249,6 +270,57 @@ describe('PublicListPage — conversion banner', () => {
 
     expect(screen.queryByText("Inspired by alice's list?")).not.toBeInTheDocument();
   });
+
+  it('shows a dismiss button in the conversion banner', () => {
+    mockUseAppContext.mockReturnValue({ user: null, initialized: true, setUser: jest.fn() });
+
+    render(
+      <PublicListPage pageState="found" listData={listData} username="alice" listId="list-abc" />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Dismiss sign-up prompt' })).toBeInTheDocument();
+  });
+
+  it('hides the banner after clicking the dismiss button', () => {
+    mockUseAppContext.mockReturnValue({ user: null, initialized: true, setUser: jest.fn() });
+
+    render(
+      <PublicListPage pageState="found" listData={listData} username="alice" listId="list-abc" />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss sign-up prompt' }));
+
+    expect(screen.queryByText("Copy alice's list")).not.toBeInTheDocument();
+  });
+
+  it('saves dismissed state to sessionStorage when the dismiss button is clicked', () => {
+    mockUseAppContext.mockReturnValue({ user: null, initialized: true, setUser: jest.fn() });
+
+    render(
+      <PublicListPage pageState="found" listData={listData} username="alice" listId="list-abc" />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss sign-up prompt' }));
+
+    expect(sessionStorage.getItem('listConversionBannerDismissed')).toBe('1');
+  });
+
+  it('does not show the banner when sessionStorage marks it dismissed', async () => {
+    sessionStorage.setItem('listConversionBannerDismissed', '1');
+    mockUseAppContext.mockReturnValue({ user: null, initialized: true, setUser: jest.fn() });
+
+    render(
+      <PublicListPage pageState="found" listData={listData} username="alice" listId="list-abc" />,
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText("Copy alice's list")).not.toBeInTheDocument();
+    });
+  });
+
+  afterEach(() => {
+    sessionStorage.clear();
+  });
 });
 
 describe('PublicListPage — only todo items', () => {
@@ -313,7 +385,7 @@ describe('buildOgDescription — unit tests', () => {
   });
 
   it('returns a fallback for an empty list', () => {
-    const listData = { data: [], username: 'alice', listName: 'Empty' };
+    const listData = { data: [] as TestListItem[], username: 'alice', listName: 'Empty' };
     expect(buildOgDescription(listData)).toContain("alice's London list");
   });
 
@@ -341,7 +413,7 @@ describe('buildOgDescription — unit tests', () => {
       data: [TODO_ITEM],
       username: 'alice',
       listName: 'Solo',
-      description: null,
+      description: null as string | null,
     };
     expect(buildOgDescription(listData)).toContain('1 place');
   });
@@ -429,7 +501,7 @@ describe('PublicListPage — OG / Twitter meta tags', () => {
 describe('PublicListPage — list description display', () => {
   it('renders the list description when provided', () => {
     const listData = {
-      data: [],
+      data: [] as TestListItem[],
       username: 'alice',
       listName: 'Weekend Wanders',
       description: 'A guide to East London markets',
@@ -442,10 +514,10 @@ describe('PublicListPage — list description display', () => {
 
   it('does not render a description element when description is null', () => {
     const listData = {
-      data: [],
+      data: [] as TestListItem[],
       username: 'alice',
       listName: 'Weekend Wanders',
-      description: null,
+      description: null as string | null,
     };
     const { queryByText } = render(
       <PublicListPage pageState="found" listData={listData} username="alice" listId="list-abc" />,
@@ -543,7 +615,7 @@ describe('buildItemListJsonLd — unit tests', () => {
 
   it('falls back to TouristAttraction when category is null', () => {
     const nullCatData = {
-      data: [{ ...TODO_ITEM, category: null }],
+      data: [{ ...TODO_ITEM, category: null as string | null }],
       username: 'alice',
       listName: 'Places',
     };
@@ -723,14 +795,6 @@ describe('PublicListPage — JSON-LD script tag in DOM', () => {
     expect(script).toBeInTheDocument();
   });
 
-  it('does not render JSON-LD when pageState is not_found', () => {
-    const { container } = render(
-      <PublicListPage pageState="not_found" listData={null} username="alice" listId="list-abc" />,
-    );
-    const script = container.querySelector('script[type="application/ld+json"]');
-    expect(script).not.toBeInTheDocument();
-  });
-
   it('does not render JSON-LD when pageState is private', () => {
     const { container } = render(
       <PublicListPage pageState="private" listData={null} username="alice" listId="list-abc" />,
@@ -750,14 +814,14 @@ describe('PublicListPage — JSON-LD script tag in DOM', () => {
 });
 
 describe('CopyListButton', () => {
-  const ITEMS = [
+  const ITEMS: TestListItem[] = [
     {
       documentId: 'item-1',
       name: 'British Museum',
       category: 'museum',
       completed: false,
       osm_id: 'node/123',
-      visitedAt: null,
+      visitedAt: null as string | null,
     },
     {
       documentId: 'item-2',
@@ -765,7 +829,7 @@ describe('CopyListButton', () => {
       category: 'gallery',
       completed: false,
       osm_id: 'way/456',
-      visitedAt: null,
+      visitedAt: null as string | null,
     },
   ];
 
@@ -881,11 +945,36 @@ describe('CopyListButton', () => {
     });
   });
 
-  it('shows an upgrade prompt when the free list limit is reached', async () => {
-    const limitError = Object.assign(new Error('Free plan limit reached'), {
-      graphQLErrors: [{ extensions: { code: 'FREE_LIST_LIMIT_REACHED' } }],
+  it('shows an error instead of done when an item fails to copy', async () => {
+    const createListMock = jest.fn().mockResolvedValue({
+      data: { createMyList: { documentId: 'new-id' } },
     });
-    const createListMock = jest.fn().mockRejectedValue(limitError);
+    const createItemMock = jest.fn().mockResolvedValue({
+      data: null,
+      error: new CombinedGraphQLErrors({
+        errors: [{ message: 'Failed', extensions: { code: 'FREE_ITEM_LIMIT_REACHED' } }],
+      }),
+    });
+    mockUseMutation
+      .mockReturnValueOnce([createListMock, {}])
+      .mockReturnValueOnce([createItemMock, {}]);
+
+    render(<CopyListButton items={ITEMS} listName="Weekend Wanders" />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Copy this list' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Something went wrong. Please try again.')).toBeInTheDocument();
+    });
+    expect(createItemMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an upgrade prompt when the free list limit is reached', async () => {
+    const createListMock = jest.fn().mockResolvedValue({
+      data: null,
+      error: new CombinedGraphQLErrors({
+        errors: [{ message: 'Failed', extensions: { code: 'FREE_LIST_LIMIT_REACHED' } }],
+      }),
+    });
     mockUseMutation
       .mockReturnValueOnce([createListMock, {}])
       .mockReturnValueOnce([jest.fn(), {}]);
@@ -904,10 +993,12 @@ describe('CopyListButton', () => {
   });
 
   it('shows a generic error rather than the upgrade prompt for non-limit errors', async () => {
-    const otherError = Object.assign(new Error('Server error'), {
-      graphQLErrors: [{ extensions: { code: 'INTERNAL_SERVER_ERROR' } }],
+    const createListMock = jest.fn().mockResolvedValue({
+      data: null,
+      error: new CombinedGraphQLErrors({
+        errors: [{ message: 'Failed', extensions: { code: 'INTERNAL_SERVER_ERROR' } }],
+      }),
     });
-    const createListMock = jest.fn().mockRejectedValue(otherError);
     mockUseMutation
       .mockReturnValueOnce([createListMock, {}])
       .mockReturnValueOnce([jest.fn(), {}]);
@@ -931,7 +1022,7 @@ describe('PublicListPage — copy list integration', () => {
         category: 'museum',
         completed: false,
         osm_id: 'node/123',
-        visitedAt: null,
+        visitedAt: null as string | null,
       },
     ],
     username: 'alice',
@@ -977,7 +1068,7 @@ describe('PublicListPage — copy list integration', () => {
 
   it('shows generic CTA for unauthenticated users when list is empty', () => {
     mockUseAppContext.mockReturnValue({ user: null, initialized: true });
-    const emptyListData = { data: [], username: 'alice', listName: 'Empty List' };
+    const emptyListData = { data: [] as TestListItem[], username: 'alice', listName: 'Empty List' };
 
     render(
       <PublicListPage
@@ -1006,7 +1097,7 @@ describe('PublicListPage — copy list integration', () => {
   });
 });
 
-const TODO_ITEM_WITH_COORDS = {
+const TODO_ITEM_WITH_COORDS: TestListItem = {
   documentId: 'item-1',
   name: 'British Museum',
   category: 'museum',
@@ -1017,7 +1108,7 @@ const TODO_ITEM_WITH_COORDS = {
   lng: -0.1269,
 };
 
-const DONE_ITEM_WITH_COORDS = {
+const DONE_ITEM_WITH_COORDS: TestListItem = {
   documentId: 'item-2',
   name: 'Tower of London',
   category: 'attraction',
@@ -1055,7 +1146,7 @@ describe('PublicListPage — map view', () => {
 
   it('does not render the map when no items have coordinates', () => {
     const listData = {
-      data: [{ ...TODO_ITEM_WITH_COORDS, lat: null, lng: null }],
+      data: [{ ...TODO_ITEM_WITH_COORDS, lat: null as number | null, lng: null as number | null }],
       username: 'alice',
       listName: 'My London List',
     };
@@ -1066,7 +1157,7 @@ describe('PublicListPage — map view', () => {
   });
 
   it('does not render the map when the list is empty', () => {
-    const listData = { data: [], username: 'alice', listName: 'Empty List' };
+    const listData = { data: [] as TestListItem[], username: 'alice', listName: 'Empty List' };
     render(
       <PublicListPage pageState="found" listData={listData} username="alice" listId="list-abc" />,
     );
@@ -1074,7 +1165,7 @@ describe('PublicListPage — map view', () => {
   });
 
   it('only passes items with valid coordinates to the map', () => {
-    const noCoords = { ...TODO_ITEM_WITH_COORDS, documentId: 'item-3', lat: null, lng: null };
+    const noCoords = { ...TODO_ITEM_WITH_COORDS, documentId: 'item-3', lat: null as number | null, lng: null as number | null };
     const listData = {
       data: [TODO_ITEM_WITH_COORDS, noCoords],
       username: 'alice',
@@ -1101,7 +1192,7 @@ describe('PublicListPage — map view', () => {
 
   it('does not render the map legend when no items have coordinates', () => {
     const listData = {
-      data: [{ ...TODO_ITEM_WITH_COORDS, lat: null, lng: null }],
+      data: [{ ...TODO_ITEM_WITH_COORDS, lat: null as number | null, lng: null as number | null }],
       username: 'alice',
       listName: 'My London List',
     };
@@ -1142,7 +1233,7 @@ describe('PublicListPage — item notes', () => {
 
   it('does not render a notes element when notes is null', () => {
     const listData = {
-      data: [{ ...TODO_ITEM, notes: null }],
+      data: [{ ...TODO_ITEM, notes: null as string | null }],
       username: 'alice',
       listName: 'Plain List',
     };
@@ -1320,18 +1411,6 @@ describe('PublicListPage — more lists by author', () => {
     expect(section).toHaveAttribute('aria-label', 'More lists by alice');
   });
 
-  it('does not render the "More by" section when pageState is not_found', () => {
-    render(
-      <PublicListPage
-        pageState="not_found"
-        listData={null}
-        username="alice"
-        listId="list-abc"
-        otherLists={OTHER_LISTS}
-      />,
-    );
-    expect(screen.queryByRole('heading', { name: /More by/i })).not.toBeInTheDocument();
-  });
 });
 
 // ─── selectRelatedLists unit tests ───────────────────────────────────────────
@@ -1698,7 +1777,7 @@ describe('getServerSideProps', () => {
   // biome-ignore lint/suspicious/noExplicitAny: minimal context mock
   const makeContext = (username: string, listId: string) => ({ params: { username, listId }, req: {}, res: {}, query: {}, resolvedUrl: `/list/${username}/${listId}` }) as any;
 
-  const LIST_DATA = { data: [{ documentId: 'item-1', name: 'Jazz Cafe', category: 'music', completed: false, osm_id: 'r/1', visitedAt: null }], username: 'alice', listName: 'My Picks' };
+  const LIST_DATA = { data: [{ documentId: 'item-1', name: 'Jazz Cafe', category: 'music', completed: false, osm_id: 'r/1', visitedAt: null as string | null }], username: 'alice', listName: 'My Picks' };
   const PROFILE_DATA = { lists: [{ documentId: 'other-list', name: 'Weekend Plan', itemCount: 4 }, { documentId: 'list-abc', name: 'My Picks', itemCount: 1 }] };
   const EXPLORE_DATA = { data: [{ documentId: 'other-list', name: 'Jazz Trail', username: 'bob', itemCount: 5, categories: ['music'] }] };
 
@@ -1713,13 +1792,13 @@ describe('getServerSideProps', () => {
     expect(result).toEqual({ props: { pageState: 'private', listData: null, username: 'alice', listId: 'list-abc', otherLists: [], relatedLists: [] } });
   });
 
-  it('returns not_found pageState when the list API returns 404', async () => {
+  it('returns notFound when the list API returns 404', async () => {
     global.fetch = jest.fn()
       .mockResolvedValueOnce({ status: 404, ok: false })
       .mockResolvedValueOnce({ status: 200, ok: true, json: async () => PROFILE_DATA })
       .mockResolvedValueOnce({ status: 200, ok: true, json: async () => EXPLORE_DATA });
     const result = await getServerSideProps(makeContext('alice', 'list-abc'));
-    expect(result).toEqual({ props: { pageState: 'not_found', listData: null, username: 'alice', listId: 'list-abc', otherLists: [], relatedLists: [] } });
+    expect(result).toEqual({ notFound: true });
   });
 
   it('returns found pageState with listData, otherLists and relatedLists when all fetches succeed', async () => {
@@ -1756,19 +1835,19 @@ describe('getServerSideProps', () => {
     expect(result.props.relatedLists).toEqual([]);
   });
 
-  it('returns not_found pageState for a non-ok list response', async () => {
+  it('returns notFound for a non-ok list response', async () => {
     global.fetch = jest.fn()
       .mockResolvedValueOnce({ status: 500, ok: false })
       .mockResolvedValueOnce({ status: 200, ok: true, json: async () => PROFILE_DATA })
       .mockResolvedValueOnce({ status: 200, ok: true, json: async () => EXPLORE_DATA });
     const result = await getServerSideProps(makeContext('alice', 'list-abc'));
-    expect(result).toEqual({ props: { pageState: 'not_found', listData: null, username: 'alice', listId: 'list-abc', otherLists: [], relatedLists: [] } });
+    expect(result).toEqual({ notFound: true });
   });
 
-  it('returns not_found pageState when fetch throws', async () => {
+  it('returns notFound when fetch throws', async () => {
     global.fetch = jest.fn().mockRejectedValue(new Error('Network error'));
     const result = await getServerSideProps(makeContext('alice', 'list-abc'));
-    expect(result).toEqual({ props: { pageState: 'not_found', listData: null, username: 'alice', listId: 'list-abc', otherLists: [], relatedLists: [] } });
+    expect(result).toEqual({ notFound: true });
   });
 
   it('excludes the current list from otherLists', async () => {
@@ -1813,7 +1892,7 @@ describe('buildPlaceUrl', () => {
 });
 
 describe('PublicListPage — place links on list items', () => {
-  const LINKED_TODO = {
+  const LINKED_TODO: TestListItem = {
     documentId: 'item-a',
     name: 'British Museum',
     category: 'museum',
@@ -1831,7 +1910,7 @@ describe('PublicListPage — place links on list items', () => {
     visitedAt: '2026-03-10T12:00:00.000Z',
   };
 
-  const NO_SLASH_TODO = {
+  const NO_SLASH_TODO: TestListItem = {
     documentId: 'item-c',
     name: 'Mystery Place',
     category: null,

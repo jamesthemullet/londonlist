@@ -1,5 +1,3 @@
-import { gql } from '@apollo/client';
-import { useMutation } from '@apollo/client/react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -8,30 +6,12 @@ import BookingLinks from '../../components/booking-links/booking-links';
 import UpgradeModal from '../../components/upgrade-modal/upgrade-modal';
 import { TEMPLATES } from '../../lib/templates';
 import type { Template } from '../../lib/templates';
+import { buildOgImageUrl } from '../../lib/og-image';
+import { safeJsonLd } from '../../lib/json-ld';
+import { SITE_URL } from '../../lib/site';
 import { useAppContext } from '../../context/AppContext';
-import { useAuthHeader } from '../../hooks/use-auth-header';
+import { useCopyList } from '../../hooks/use-copy-list';
 import styles from './[id].module.css';
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://londonlist.vercel.app';
-
-const CREATE_MY_LIST = gql`
-  mutation TemplateDetailCreateMyList($name: String!) {
-    createMyList(name: $name) {
-      documentId
-      name
-    }
-  }
-`;
-
-const CREATE_LIST_ITEM = gql`
-  mutation TemplateDetailCreateListItem($osm_id: String!, $name: String!, $category: String, $list: ID) {
-    createListItem(
-      data: { osm_id: $osm_id, name: $name, category: $category, completed: false, list: $list }
-    ) {
-      documentId
-    }
-  }
-`;
 
 type Props = {
   template: Template;
@@ -61,43 +41,7 @@ type CopyButtonProps = {
 
 export function CopyButton({ template, onLimitReached }: CopyButtonProps) {
   const { user } = useAppContext();
-  const authHeader = useAuthHeader();
-  const [copyState, setCopyState] = useState<'idle' | 'copying' | 'done' | 'error'>('idle');
-  const [createMyList] = useMutation<{ createMyList: { documentId: string } }>(CREATE_MY_LIST);
-  const [createListItem] = useMutation(CREATE_LIST_ITEM);
-
-  async function handleCopy() {
-    setCopyState('copying');
-    try {
-      const { data } = await createMyList({
-        variables: { name: template.name },
-        context: { headers: authHeader },
-      });
-      const newListId = data?.createMyList?.documentId;
-      if (!newListId) throw new Error('Failed to create list');
-      for (const item of template.items) {
-        await createListItem({
-          variables: {
-            osm_id: item.osm_id,
-            name: item.name,
-            category: item.category,
-            list: newListId,
-          },
-          context: { headers: authHeader },
-        });
-      }
-      setCopyState('done');
-    } catch (err) {
-      const graphqlErr = err as { graphQLErrors?: Array<{ extensions?: { code?: string } }> };
-      const code = graphqlErr.graphQLErrors?.[0]?.extensions?.code;
-      if (code === 'FREE_LIST_LIMIT_REACHED') {
-        setCopyState('idle');
-        onLimitReached();
-      } else {
-        setCopyState('error');
-      }
-    }
-  }
+  const { copyState, handleCopy } = useCopyList(template.name, template.items, { onLimitReached });
 
   if (!user) {
     return (
@@ -146,29 +90,31 @@ export default function TemplateDetailPage({ template, relatedTemplates }: Props
   const jsonLd = buildTemplateJsonLd(template, SITE_URL);
   const pageTitle = `${template.name} — London Starter List`;
   const canonicalUrl = `${SITE_URL}/templates/${template.id}`;
+  const ogImage = buildOgImageUrl({ title: template.name, itemCount: template.items.length }, SITE_URL);
 
   return (
     <>
       <Head>
         <title>{`${pageTitle} — London List`}</title>
         <meta name="description" content={template.description} />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="canonical" href={canonicalUrl} />
-        <meta property="og:type" content="article" />
-        <meta property="og:site_name" content="London List" />
-        <meta property="og:title" content={pageTitle} />
-        <meta property="og:description" content={template.description} />
-        <meta property="og:url" content={canonicalUrl} />
-        <meta name="twitter:card" content="summary" />
-        <meta name="twitter:title" content={pageTitle} />
-        <meta name="twitter:description" content={template.description} />
+        <meta property="og:type" key="og:type" content="article" />
+        <meta property="og:site_name" key="og:site_name" content="London List" />
+        <meta property="og:title" key="og:title" content={pageTitle} />
+        <meta property="og:description" key="og:description" content={template.description} />
+        <meta property="og:url" key="og:url" content={canonicalUrl} />
+        <meta property="og:image" key="og:image" content={ogImage} />
+        <meta name="twitter:card" key="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" key="twitter:title" content={pageTitle} />
+        <meta name="twitter:description" key="twitter:description" content={template.description} />
+        <meta name="twitter:image" key="twitter:image" content={ogImage} />
         <script
           type="application/ld+json"
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is server-generated; JSON.stringify output is XSS-safe
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
         />
       </Head>
-      <main className={styles.main}>
+      <div className={styles.main}>
         <nav className={styles.breadcrumb} aria-label="Breadcrumb">
           <Link href="/templates" className={styles.breadcrumbLink}>
             Starter Lists
@@ -216,7 +162,7 @@ export default function TemplateDetailPage({ template, relatedTemplates }: Props
         </section>
 
         <CopyButton template={template} onLimitReached={() => setShowUpgradeModal(true)} />
-      </main>
+      </div>
 
       {relatedTemplates.length > 0 && (
         <section className={styles.relatedSection} aria-label="More starter lists">

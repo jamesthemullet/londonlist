@@ -5,6 +5,7 @@ const GRAPHQL_URL = '**/graphql';
 const PHOTON_URL = 'https://photon.komoot.io/**';
 
 const MOCK_USER = {
+  __typename: 'UsersPermissionsMe',
   id: '1',
   documentId: 'doc_abc123',
   username: 'testuser',
@@ -16,7 +17,7 @@ const MOCK_LIST = {
   __typename: 'ListEntity',
   documentId: 'list_abc123',
   name: 'My List',
-  description: null,
+  description: null as string | null,
   isPublic: false,
   viewCount: 0,
   itemCount: 1,
@@ -30,10 +31,10 @@ const MOCK_ITEM = {
   category: 'museum',
   completed: false,
   osm_id: 'node/123',
-  visitedAt: null,
-  notes: null,
-  lat: null,
-  lng: null,
+  visitedAt: null as string | null,
+  notes: null as string | null,
+  lat: null as number | null,
+  lng: null as number | null,
 };
 
 const PHOTON_FEATURE = {
@@ -116,15 +117,16 @@ test.describe('My list item management', () => {
     await expect(page.getByRole('tab', { name: 'My List' })).toBeVisible({ timeout: 5000 });
     await expect(page.getByText('Your list is empty.')).toBeVisible();
 
-    await page.getByLabel('Search for a place in London').fill('Tate Modern');
-    await expect(page.getByRole('button', { name: '+ Add to list' })).toBeVisible({
+    await page.getByLabel('Add a place').fill('Tate Modern');
+    await expect(page.getByRole('button', { name: 'Add Tate Modern to list' })).toBeVisible({
       timeout: 5000,
     });
 
-    await page.getByRole('button', { name: '+ Add to list' }).click();
-    await expect(page.getByRole('button', { name: 'Added ✓' })).toBeVisible();
+    await page.getByRole('button', { name: 'Add Tate Modern to list' }).click();
+    await expect(page.getByRole('button', { name: 'Added Tate Modern to list' })).toBeVisible();
 
-    await expect(page.getByRole('heading', { name: 'To do (1)' })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: 'To do' })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText('1 place', { exact: true })).toBeVisible();
   });
 
   test('can remove an item from the list', async ({ page }) => {
@@ -182,7 +184,7 @@ test.describe('My list item management', () => {
 
     await expect(page.getByText('Make this list public to share it with others.')).toBeVisible();
 
-    await page.getByText(/Make .My List. public/).click();
+    await page.getByRole('radio', { name: 'Public' }).click();
 
     await expect(page.getByLabel('Public list URL')).toBeVisible({ timeout: 5000 });
   });

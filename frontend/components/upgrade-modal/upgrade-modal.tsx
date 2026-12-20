@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
+import { usePlanLimits } from '../../hooks/use-plan-limits';
 import styles from './upgrade-modal.module.css';
 
 const PRO_BENEFITS = [
@@ -16,12 +17,37 @@ type Props = {
 
 export default function UpgradeModal({ isOpen, onClose }: Props) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const { freeListLimit } = usePlanLimits();
 
   useEffect(() => {
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusable = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      }
     };
 
     document.addEventListener('keydown', handleKeyDown);
@@ -65,7 +91,7 @@ export default function UpgradeModal({ isOpen, onClose }: Props) {
           You&rsquo;ve hit the free limit
         </h2>
         <p className={styles.subheading}>
-          Free accounts can hold up to 3 lists. Upgrade to Pro for unlimited lists and more.
+          Free accounts can hold up to {freeListLimit} lists. Upgrade to Pro for unlimited lists and more.
         </p>
 
         <ul className={styles.featureList}>

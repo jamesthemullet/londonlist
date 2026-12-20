@@ -4,6 +4,7 @@ import type { Route, Request as PlaywrightRequest } from '@playwright/test';
 const GRAPHQL_URL = '**/graphql';
 
 const MOCK_USER = {
+  __typename: 'UsersPermissionsMe',
   id: '1',
   documentId: 'doc_abc123',
   username: 'testuser',
@@ -15,7 +16,7 @@ const MOCK_LIST = {
   __typename: 'ListEntity',
   documentId: 'list_abc123',
   name: 'My List',
-  description: null,
+  description: null as string | null,
   isPublic: false,
   viewCount: 0,
   itemCount: 0,
@@ -26,7 +27,7 @@ const MOCK_LIST_2 = {
   __typename: 'ListEntity',
   documentId: 'list_def456',
   name: 'Weekend Plans',
-  description: null,
+  description: null as string | null,
   isPublic: false,
   viewCount: 0,
   itemCount: 0,
@@ -37,7 +38,7 @@ const MOCK_LIST_3 = {
   __typename: 'ListEntity',
   documentId: 'list_ghi789',
   name: 'Hidden Gems',
-  description: null,
+  description: null as string | null,
   isPublic: false,
   viewCount: 0,
   itemCount: 0,
@@ -225,7 +226,7 @@ test.describe('My list management', () => {
 
     const banner = page.getByLabel('List usage');
     await expect(banner).toContainText('2/3 lists used');
-    await expect(banner).toContainText('1 remaining on the free plan');
+    await expect(banner.getByRole('link', { name: 'Upgrade for unlimited' })).toHaveAttribute('href', '/pricing');
   });
 
   test('can rename the active list', async ({ page }) => {
@@ -245,7 +246,7 @@ test.describe('My list management', () => {
     await page.goto('/my-list');
     await expect(page.getByRole('tab', { name: 'My List' })).toBeVisible({ timeout: 5000 });
 
-    await page.getByRole('button', { name: 'Rename list' }).click();
+    await page.getByRole('button', { name: 'Rename' }).click();
 
     const renameInput = page.getByLabel(/New name for/);
     await expect(renameInput).toBeVisible();
@@ -270,7 +271,7 @@ test.describe('My list management', () => {
     await page.goto('/my-list');
     await expect(page.getByRole('tab', { name: 'My List' })).toBeVisible({ timeout: 5000 });
 
-    await page.getByRole('button', { name: 'Delete list' }).click();
+    await page.getByRole('button', { name: 'Delete this list' }).click();
 
     await expect(page.getByRole('alertdialog')).toBeVisible();
     await page.getByRole('button', { name: 'Yes, delete' }).click();
@@ -292,7 +293,7 @@ test.describe('My list management', () => {
     await page.goto('/my-list');
     await expect(page.getByRole('tab', { name: 'My List' })).toBeVisible({ timeout: 5000 });
 
-    await expect(page.getByRole('button', { name: 'Delete list' })).not.toBeVisible();
+    await expect(page.getByRole('button', { name: 'Delete this list' })).not.toBeVisible();
   });
 
   test('unauthenticated user is redirected away from /my-list', async ({ page }) => {
@@ -304,6 +305,6 @@ test.describe('My list management', () => {
 
     await page.goto('/my-list');
 
-    await expect(page).not.toHaveURL(/\/my-list/, { timeout: 5000 });
+    await expect(page).toHaveURL('/login?next=/my-list', { timeout: 5000 });
   });
 });

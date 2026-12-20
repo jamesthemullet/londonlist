@@ -1,0 +1,30 @@
+name: Cloudflare build
+
+# Checks the frontend still bundles for Cloudflare Workers (OpenNext). Runs on Linux
+# because the OpenNext bundler can't make the symlinks it needs on Windows.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cf-build:
+    name: OpenNext build (frontend)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+      - run: yarn install --frozen-lockfile
+      - run: yarn cf:build

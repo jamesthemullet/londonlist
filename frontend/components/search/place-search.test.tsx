@@ -49,6 +49,7 @@ function mockFetch(data: object) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // Default: both useMutation calls (submitCityInterest, createListItem) get a no-op mock.
   mockUseMutation.mockReturnValue([jest.fn(), {}]);
 });
 
@@ -126,7 +127,7 @@ describe('PlaceSearch — adding items', () => {
       target: { value: 'British Museum' },
     });
     await waitFor(() => screen.getByText('British Museum'));
-    fireEvent.click(screen.getByRole('button', { name: '+ Add to list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add British Museum to list' }));
     expect(screen.getByText(/please log in/i)).toBeInTheDocument();
   });
 
@@ -143,7 +144,7 @@ describe('PlaceSearch — adding items', () => {
       target: { value: 'British Museum' },
     });
     await waitFor(() => screen.getByText('British Museum'));
-    fireEvent.click(screen.getByRole('button', { name: '+ Add to list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add British Museum to list' }));
 
     await waitFor(() => {
       expect(mockCreate).toHaveBeenCalledWith(
@@ -173,7 +174,7 @@ describe('PlaceSearch — adding items', () => {
       target: { value: 'British Museum' },
     });
     await waitFor(() => screen.getByText('British Museum'));
-    fireEvent.click(screen.getByRole('button', { name: '+ Add to list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add British Museum to list' }));
 
     await waitFor(() => {
       const btn = screen.getByRole('button', { name: /Added/ });
@@ -191,7 +192,7 @@ describe('PlaceSearch — adding items', () => {
       target: { value: 'British Museum' },
     });
     await waitFor(() => screen.getByText('British Museum'));
-    fireEvent.click(screen.getByRole('button', { name: '+ Add to list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add British Museum to list' }));
 
     await waitFor(() => {
       expect(screen.getByText(/could not add to list/i)).toBeInTheDocument();
@@ -211,7 +212,7 @@ describe('PlaceSearch — adding items', () => {
       target: { value: 'British Museum' },
     });
     await waitFor(() => screen.getByText('British Museum'));
-    fireEvent.click(screen.getByRole('button', { name: '+ Add to list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add British Museum to list' }));
 
     await waitFor(() => {
       expect(screen.getByText(/could not add to list/i)).toBeInTheDocument();
@@ -247,7 +248,7 @@ describe('PlaceSearch — search edge cases', () => {
     render(<PlaceSearch listId="list-1" />);
     fireEvent.change(screen.getByLabelText(/search for a place/i), { target: { value: 'Thames' } });
     await waitFor(() => screen.getByText('River Thames'));
-    fireEvent.click(screen.getByRole('button', { name: '+ Add to list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add River Thames to list' }));
 
     await waitFor(() => {
       expect(mockCreate).toHaveBeenCalledWith(
@@ -386,7 +387,7 @@ describe('PlaceSearch — search edge cases', () => {
     render(<PlaceSearch listId="list-1" />);
     fireEvent.change(screen.getByLabelText(/search for a place/i), { target: { value: 'Unna' } });
     await waitFor(() => screen.getByText('Unnamed Place'));
-    fireEvent.click(screen.getByRole('button', { name: '+ Add to list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Unnamed Place to list' }));
     await waitFor(() => {
       expect(mockCreate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -447,7 +448,7 @@ describe('PlaceSearch — search edge cases', () => {
       target: { value: 'Mystery' },
     });
     await waitFor(() => screen.getByText('Mystery Place'));
-    fireEvent.click(screen.getByRole('button', { name: '+ Add to list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Mystery Place to list' }));
 
     await waitFor(() => {
       expect(mockCreate).toHaveBeenCalledWith(
@@ -456,6 +457,22 @@ describe('PlaceSearch — search edge cases', () => {
         }),
       );
     });
+  });
+});
+
+describe('PlaceSearch — add button accessible name', () => {
+  it('gives each Add button a contextual aria-label including the place name', async () => {
+    mockUseMutation.mockReturnValue([jest.fn(), {}]);
+    const mockFetchFn = jest.fn().mockResolvedValue({
+      json: () => Promise.resolve(PHOTON_RESPONSE),
+    } as Response);
+    global.fetch = mockFetchFn;
+
+    render(<PlaceSearch />);
+    fireEvent.change(screen.getByLabelText(/search for a place/i), { target: { value: 'Bri' } });
+    await waitFor(() => screen.getByText('British Museum'));
+
+    expect(screen.getByRole('button', { name: 'Add British Museum to list' })).toBeInTheDocument();
   });
 });
 
@@ -471,5 +488,101 @@ describe('PlaceSearch — label', () => {
       'id',
       'place-search-input',
     );
+  });
+});
+
+describe('PlaceSearch — city interest signal', () => {
+  function setupMutationMocks(cityInterestFn: jest.Mock) {
+    // useMutation is called once per render for each mutation. Because the debounce mock
+    // returns the value immediately, every keystroke triggers a re-render, so we can't use
+    // mockReturnValueOnce (the queue is consumed on the first render). Instead we use
+    // mockImplementation with a stable per-mutation dispatch: gql is mocked to return the
+    // raw template-literal strings array, so we can identify SUBMIT_CITY_INTEREST by its content.
+    mockUseMutation.mockImplementation((mutation: unknown) => {
+      const doc = Array.isArray(mutation) ? (mutation as string[]).join('') : '';
+      if (doc.includes('submitCityInterest')) return [cityInterestFn, {}];
+      return [jest.fn(), {}];
+    });
+  }
+
+  it('calls submitCityInterest when search returns no results', async () => {
+    const mockSubmitCityInterest = jest.fn().mockResolvedValue({ data: { submitCityInterest: true } });
+    setupMutationMocks(mockSubmitCityInterest);
+
+    mockFetch({ features: [] });
+    render(<PlaceSearch />);
+    fireEvent.change(screen.getByLabelText(/search for a place/i), { target: { value: 'Tokyo' } });
+
+    await waitFor(() => {
+      expect(mockSubmitCityInterest).toHaveBeenCalledWith(
+        expect.objectContaining({ variables: { city: 'Tokyo' } }),
+      );
+    });
+  });
+
+  it('does not call submitCityInterest when search returns results', async () => {
+    const mockSubmitCityInterest = jest.fn();
+    setupMutationMocks(mockSubmitCityInterest);
+
+    mockFetch(PHOTON_RESPONSE);
+    render(<PlaceSearch />);
+    fireEvent.change(screen.getByLabelText(/search for a place/i), { target: { value: 'British Museum' } });
+
+    await waitFor(() => screen.getByText('British Museum'));
+    expect(mockSubmitCityInterest).not.toHaveBeenCalled();
+  });
+
+  it('silently ignores submitCityInterest errors', async () => {
+    const mockSubmitCityInterest = jest.fn().mockRejectedValue(new Error('Unauthorized'));
+    setupMutationMocks(mockSubmitCityInterest);
+
+    mockFetch({ features: [] });
+    render(<PlaceSearch />);
+    fireEvent.change(screen.getByLabelText(/search for a place/i), { target: { value: 'Paris' } });
+
+    await waitFor(() => {
+      const matches = screen.getAllByText(/no places found/i);
+      expect(matches.length).toBeGreaterThan(0);
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('PlaceSearch — error announcements', () => {
+  it('renders a search timeout error with role="alert"', async () => {
+    const abortError = new Error('aborted');
+    abortError.name = 'AbortError';
+    global.fetch = jest.fn().mockRejectedValue(abortError);
+
+    render(<PlaceSearch />);
+    fireEvent.change(screen.getByLabelText(/search for a place/i), { target: { value: 'museum' } });
+
+    await waitFor(() => {
+      const alert = screen.getByRole('alert');
+      expect(alert).toHaveTextContent(/search timed out/i);
+    });
+  });
+
+  it('renders an add error with role="alert" when not logged in', async () => {
+    mockCookieGet.mockReturnValue(undefined);
+    mockUseMutation.mockReturnValue([jest.fn(), {}]);
+    const mockFetchFn = jest.fn().mockResolvedValue({
+      json: () => Promise.resolve({ features: [{
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [-0.13, 51.5] },
+        properties: { osm_id: 1, osm_type: 'N' as const, name: 'Test Place', city: 'London', country: 'UK', osm_key: 'tourism', osm_value: 'museum' },
+      }] }),
+    } as Response);
+    global.fetch = mockFetchFn;
+
+    render(<PlaceSearch listId="list-1" />);
+    fireEvent.change(screen.getByLabelText(/search for a place/i), { target: { value: 'Test' } });
+    await waitFor(() => screen.getByText('Test Place'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Test Place to list' }));
+
+    await waitFor(() => {
+      const alert = screen.getByRole('alert');
+      expect(alert).toHaveTextContent(/please log in/i);
+    });
   });
 });

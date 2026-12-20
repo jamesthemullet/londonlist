@@ -48,12 +48,19 @@ jest.mock('../../../components/milestone-celebration/milestone-celebration', () 
   ),
 }));
 
+jest.mock('../../../components/open-in-maps-button/open-in-maps-button', () => ({
+  __esModule: true,
+  default: ({ places }: { places: { lat: number; lng: number }[] }) => (
+    <div data-testid="open-in-maps-mock" data-place-count={places.length} />
+  ),
+}));
+
 const mockUseQuery = useQuery as unknown as jest.Mock;
 const mockUseMutation = useMutation as unknown as jest.Mock;
 
 const NOOP_MUTATION = [jest.fn(), {}];
 
-function makeItem(overrides: Partial<{
+type TestItem = {
   documentId: string;
   name: string;
   category: string | null;
@@ -61,7 +68,10 @@ function makeItem(overrides: Partial<{
   osm_id: string;
   visitedAt: string | null;
   notes: string | null;
-}> = {}) {
+  lat: number | null;
+  lng: number | null;
+};
+function makeItem(overrides: Partial<TestItem> = {}): TestItem {
   return {
     documentId: 'item-1',
     name: 'British Museum',

@@ -17,7 +17,9 @@ jest.mock('../../hooks/use-auth-header', () => ({
 }));
 
 jest.mock('../Loader', () => () => <div data-testid="loader" />);
-jest.mock('../progress-bar/progress-bar', () => () => null);
+jest.mock('../progress-bar/progress-bar', () => ({ note }: { note?: string | null }) =>
+  note ? <p>{note}</p> : null,
+);
 
 jest.mock('next/dynamic', () => () => {
   const MockListMap = ({ items }: { items: { documentId: string }[] }) => (
@@ -34,6 +36,19 @@ jest.mock('../booking-links/booking-links', () => ({
   ),
 }));
 
+jest.mock('../../lib/export-csv', () => ({
+  buildCsvContent: jest.fn(() => 'csv-content'),
+  downloadCsv: jest.fn(),
+  sanitiseFilename: jest.fn((name: string) => name.toLowerCase().replace(/\s+/g, '-')),
+}));
+
+jest.mock('../open-in-maps-button/open-in-maps-button', () => ({
+  __esModule: true,
+  default: ({ places }: { places: { lat: number; lng: number }[] }) => (
+    <div data-testid="open-in-maps-mock" data-place-count={places.length} />
+  ),
+}));
+
 const mockUseQuery = useQuery as unknown as jest.Mock;
 const mockUseMutation = useMutation as unknown as jest.Mock;
 
@@ -42,8 +57,8 @@ THIS_MONTH_DATE.setDate(1);
 const THIS_MONTH_ISO = THIS_MONTH_DATE.toISOString();
 
 const TODO_ITEMS = [
-  { documentId: 'item-1', name: 'British Museum', category: 'museum', completed: false, osm_id: '123', visitedAt: null },
-  { documentId: 'item-2', name: 'Hyde Park', category: 'park', completed: false, osm_id: '456', visitedAt: null },
+  { documentId: 'item-1', name: 'British Museum', category: 'museum', completed: false, osm_id: '123', visitedAt: null as string | null },
+  { documentId: 'item-2', name: 'Hyde Park', category: 'park', completed: false, osm_id: '456', visitedAt: null as string | null },
 ];
 
 const DONE_ITEMS = [
@@ -101,7 +116,8 @@ describe('MyList — rendering items', () => {
 
     render(<MyList listId="list-1" listName="My List" />);
 
-    expect(screen.getByText('To do (2)')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'To do' })).toBeInTheDocument();
+    expect(screen.getByText('2 places')).toBeInTheDocument();
     expect(screen.getByText('British Museum')).toBeInTheDocument();
     expect(screen.getByText('Hyde Park')).toBeInTheDocument();
   });
@@ -112,7 +128,8 @@ describe('MyList — rendering items', () => {
 
     render(<MyList listId="list-1" listName="My List" />);
 
-    expect(screen.getByText('Done (1)')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Done' })).toBeInTheDocument();
+    expect(screen.getByText('1 place')).toBeInTheDocument();
     expect(screen.getByText('Tower of London')).toBeInTheDocument();
   });
 
@@ -126,8 +143,8 @@ describe('MyList — rendering items', () => {
 
     render(<MyList listId="list-1" listName="My List" />);
 
-    expect(screen.getByText('To do (2)')).toBeInTheDocument();
-    expect(screen.getByText('Done (1)')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'To do' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Done' })).toBeInTheDocument();
   });
 
   it('does not render a "Done" section when all items are incomplete', () => {
@@ -139,13 +156,24 @@ describe('MyList — rendering items', () => {
     expect(screen.queryByText(/^Done/)).not.toBeInTheDocument();
   });
 
-  it('does not render a "To do" section when all items are complete', () => {
+  it('shows an empty "To do" message when all items are complete', () => {
     setupMutations();
     mockUseQuery.mockReturnValue({ loading: false, data: { listItems: DONE_ITEMS }, error: undefined });
 
     render(<MyList listId="list-1" listName="My List" />);
 
-    expect(screen.queryByText(/^To do/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Nothing left to do/)).toBeInTheDocument();
+  });
+
+  it('numbers places by their position in the whole list', () => {
+    setupMutations();
+    mockUseQuery.mockReturnValue({ loading: false, data: { listItems: [...TODO_ITEMS, ...DONE_ITEMS] }, error: undefined });
+
+    render(<MyList listId="list-1" listName="My List" />);
+
+    const total = TODO_ITEMS.length + DONE_ITEMS.length;
+    expect(screen.getByText('01')).toBeInTheDocument();
+    expect(screen.getByText(String(total).padStart(2, '0'))).toBeInTheDocument();
   });
 
   it('renders the item category when present', () => {
@@ -171,7 +199,7 @@ describe('MyList — visit diary', () => {
 
   it('does not render a visited date when visitedAt is null', () => {
     setupMutations();
-    const itemWithoutDate = [{ ...DONE_ITEMS[0], visitedAt: null }];
+    const itemWithoutDate = [{ ...DONE_ITEMS[0], visitedAt: null as string | null }];
     mockUseQuery.mockReturnValue({ loading: false, data: { listItems: itemWithoutDate }, error: undefined });
 
     render(<MyList listId="list-1" listName="My List" />);
@@ -275,10 +303,10 @@ describe('MyList — interactions (done items)', () => {
 
 describe('MyList — notes integration', () => {
   const TODO_WITH_NOTES = [
-    { documentId: 'item-notes-1', name: 'Tate Modern', category: 'gallery', completed: false, osm_id: 'n1', visitedAt: null, notes: null },
+    { documentId: 'item-notes-1', name: 'Tate Modern', category: 'gallery', completed: false, osm_id: 'n1', visitedAt: null as string | null, notes: null as string | null },
   ];
   const DONE_WITH_NOTES = [
-    { documentId: 'item-notes-2', name: 'Borough Market', category: 'market', completed: true, osm_id: 'n2', visitedAt: new Date().toISOString(), notes: null },
+    { documentId: 'item-notes-2', name: 'Borough Market', category: 'market', completed: true, osm_id: 'n2', visitedAt: new Date().toISOString(), notes: null as string | null },
   ];
 
   it('calls updateNotes with the correct documentId and text when saving notes on a todo item', async () => {
@@ -315,8 +343,8 @@ describe('MyList — notes integration', () => {
 });
 
 const ITEMS_WITH_COORDS = [
-  { documentId: 'item-map-1', name: 'British Museum', category: 'museum', completed: false, osm_id: '123', visitedAt: null, notes: null, lat: 51.5194, lng: -0.1269 },
-  { documentId: 'item-map-2', name: 'Hyde Park', category: 'park', completed: false, osm_id: '456', visitedAt: null, notes: null, lat: 51.5074, lng: -0.1657 },
+  { documentId: 'item-map-1', name: 'British Museum', category: 'museum', completed: false, osm_id: '123', visitedAt: null as string | null, notes: null as string | null, lat: 51.5194, lng: -0.1269 },
+  { documentId: 'item-map-2', name: 'Hyde Park', category: 'park', completed: false, osm_id: '456', visitedAt: null as string | null, notes: null as string | null, lat: 51.5074, lng: -0.1657 },
 ];
 
 describe('MyList — map toggle', () => {
@@ -381,7 +409,10 @@ describe('MyList — map toggle', () => {
 
     render(<MyList listId="list-1" listName="My List" />);
 
-    expect(screen.getByRole('button', { name: 'Hide map' })).toHaveAttribute('aria-expanded', 'true');
+    const btn = screen.getByRole('button', { name: 'Hide map' });
+    expect(btn).toHaveAttribute('aria-expanded', 'true');
+    expect(btn).toHaveAttribute('aria-controls', 'list-map-region-list-1');
+    expect(document.getElementById('list-map-region-list-1')).toBeInTheDocument();
   });
 
   it('sets aria-expanded=false after hiding the map', async () => {
@@ -459,5 +490,54 @@ describe('MyList — booking links', () => {
 
     const bookingLinks = screen.getAllByTestId('booking-links');
     expect(bookingLinks).toHaveLength(TODO_ITEMS.length);
+  });
+});
+
+describe('MyList — export panel', () => {
+  const { buildCsvContent, downloadCsv } = jest.requireMock('../../lib/export-csv');
+
+  beforeEach(() => {
+    (buildCsvContent as jest.Mock).mockClear();
+    (downloadCsv as jest.Mock).mockClear();
+    setupMutations();
+    mockUseQuery.mockReturnValue({
+      loading: false,
+      data: { listItems: TODO_ITEMS },
+      error: undefined,
+    });
+  });
+
+  it('shows the export panel when items are present', () => {
+    render(<MyList listId="list-1" listName="My List" />);
+    expect(screen.getByRole('region', { name: /export list/i })).toBeInTheDocument();
+  });
+
+  it('does not show the export panel when list is empty', () => {
+    mockUseQuery.mockReturnValue({ loading: false, data: { listItems: [] }, error: undefined });
+    render(<MyList listId="list-1" listName="My List" />);
+    expect(screen.queryByRole('region', { name: /export list/i })).not.toBeInTheDocument();
+  });
+
+  it('shows the "Download as CSV" button for Pro users', () => {
+    render(<MyList listId="list-1" listName="My List" isPro />);
+    expect(screen.getByRole('button', { name: /download as csv/i })).toBeInTheDocument();
+  });
+
+  it('does not show a download button for free users', () => {
+    render(<MyList listId="list-1" listName="My List" isPro={false} />);
+    expect(screen.queryByRole('button', { name: /download as csv/i })).not.toBeInTheDocument();
+  });
+
+  it('shows a Pro badge and upgrade link for free users', () => {
+    render(<MyList listId="list-1" listName="My List" isPro={false} />);
+    expect(screen.getByRole('link', { name: /upgrade to pro to export/i })).toBeInTheDocument();
+    expect(screen.getByText('Pro')).toBeInTheDocument();
+  });
+
+  it('calls buildCsvContent and downloadCsv when export button is clicked', () => {
+    render(<MyList listId="list-1" listName="My List" isPro />);
+    fireEvent.click(screen.getByRole('button', { name: /download as csv/i }));
+    expect(buildCsvContent).toHaveBeenCalledWith(TODO_ITEMS);
+    expect(downloadCsv).toHaveBeenCalledWith('my-list.csv', 'csv-content');
   });
 });

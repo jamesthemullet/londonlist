@@ -2,11 +2,17 @@ import { gql } from '@apollo/client';
 import { useMutation } from '@apollo/client/react';
 import Cookie from 'js-cookie';
 import Head from 'next/head';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import Loader from '../components/Loader';
 import { Button } from '../components/core/button/button';
 import { useAppContext } from '../context/AppContext';
+import { useRedirectIfAuthed } from '../hooks/use-auth-redirect';
+import { buildOgImageUrl } from '../lib/og-image';
+import { SITE_URL } from '../lib/site';
+import { getSafeNext } from '../lib/nav';
+import { USER_FIELDS_FRAGMENT, type UserFields } from '../lib/user-fields';
 import styles from './register.module.css';
 
 const COPY_PUBLIC_LIST = gql`
@@ -21,13 +27,7 @@ const COPY_PUBLIC_LIST = gql`
 type RegisterMutationData = {
   register: {
     jwt: string;
-    user: {
-      id: string;
-      documentId: string;
-      username: string;
-      email: string;
-      isPro: boolean;
-    };
+    user: UserFields;
   };
 };
 
@@ -42,14 +42,11 @@ const REGISTER_MUTATION = gql`
     register(input: { username: $username, email: $email, password: $password }) {
       jwt
       user {
-        id
-        documentId
-        username
-        email
-        isPro
+        ...UserFields
       }
     }
   }
+  ${USER_FIELDS_FRAGMENT}
 `;
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,20}$/;
@@ -61,12 +58,9 @@ function isValidEmail(email: string): boolean {
 export default function RegisterRoute() {
   const { user, initialized, setUser } = useAppContext();
   const router = useRouter();
+  const nextPath = getSafeNext(router.query);
 
-  useEffect(() => {
-    if (initialized && user) {
-      router.replace('/my-list');
-    }
-  }, [initialized, user, router]);
+  useRedirectIfAuthed(initialized, user, nextPath ?? '/my-list');
 
   const [formData, setFormData] = useState({ username: '', email: '', password: '' });
   const [registerMutation, { loading, error }] = useMutation<
@@ -88,7 +82,6 @@ export default function RegisterRoute() {
       variables: { username, email, password },
     });
     if (data?.register.user) {
-      setUser(data.register.user);
       const jwt = data.register.jwt;
       Cookie.set('token', jwt, {
         secure: process.env.NODE_ENV === 'production',
@@ -110,7 +103,11 @@ export default function RegisterRoute() {
         }
       }
 
-      router.push('/my-list');
+      // Set the user only after the copy attempt: setting it earlier lets useRedirectIfAuthed
+      // navigate away while the copy is still in flight, so the copied list could be
+      // missing when My List first loads.
+      setUser(data.register.user);
+      router.push(nextPath ?? '/my-list');
     }
   };
 
@@ -124,15 +121,26 @@ export default function RegisterRoute() {
           name="description"
           content="Sign up free and start building your London bucket list. Track places to visit, share lists with friends, and explore the city."
         />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta property="og:title" content="Create your free account — London List" />
+        <link rel="canonical" href={`${SITE_URL}/register`} />
+        <meta property="og:title" key="og:title" content="Create your free account — London List" />
         <meta
           property="og:description"
+          key="og:description"
           content="Sign up free and start building your London bucket list. Track places to visit, share lists with friends, and explore the city."
         />
-        <meta property="og:type" content="website" />
+        <meta property="og:type" key="og:type" content="website" />
+        <meta property="og:url" key="og:url" content={`${SITE_URL}/register`} />
+        <meta property="og:image" key="og:image" content={buildOgImageUrl({ title: 'Create your free account' }, SITE_URL)} />
+        <meta name="twitter:card" key="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" key="twitter:title" content="Create your free account — London List" />
+        <meta
+          name="twitter:description"
+          key="twitter:description"
+          content="Sign up free and start building your London bucket list. Track places to visit, share lists with friends, and explore the city."
+        />
+        <meta name="twitter:image" key="twitter:image" content={buildOgImageUrl({ title: 'Create your free account' }, SITE_URL)} />
       </Head>
-      <section className={styles.container}>
+      <div className={styles.container}>
       <div>
         <h1>Sign Up</h1>
         {router.query?.ref === 'copy-list' && router.query?.srcUsername && (
@@ -157,8 +165,9 @@ export default function RegisterRoute() {
               onChange={(e) => setFormData({ ...formData, username: e.target.value })}
               className={styles.input}
               autoComplete="username"
+              aria-describedby="username-hint"
             />
-            <p className={styles.hint}>3–20 characters: letters, numbers, underscores, hyphens.</p>
+            <p id="username-hint" className={styles.hint}>3–20 characters: letters, numbers, underscores, hyphens.</p>
           </div>
           <div className={styles.fieldGroup}>
             <label htmlFor="email">Email</label>
@@ -186,13 +195,18 @@ export default function RegisterRoute() {
               autoComplete="new-password"
             />
           </div>
-          {error && <p className={styles.error}>Error: {error.message}</p>}
+          {error && <p className={styles.error} role="alert">Error: {error.message}</p>}
           <Button type="submit" disabled={!isFormValid}>
             Sign Up
           </Button>
+          <p className={styles.consent}>
+            By signing up you agree to our{' '}
+            <Link href="/terms-of-service">Terms of Service</Link> and{' '}
+            <Link href="/privacy-policy">Privacy Policy</Link>.
+          </p>
         </form>
       </div>
-      </section>
+      </div>
     </>
   );
 }

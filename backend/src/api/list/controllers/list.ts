@@ -1,9 +1,6 @@
 import { factories } from '@strapi/strapi';
 import { findUserByUsername } from '../../../lib/find-user-by-username';
-
-function isOwnedBy(doc: unknown, userId: number): boolean {
-  return ((doc as { user?: { id: number } | null } | null)?.user?.id) === userId;
-}
+import { isOwnedBy } from '../../../lib/ownership';
 
 export default factories.createCoreController('api::list.list', ({ strapi }) => ({
   async getAllPublicLists(ctx) {
@@ -78,6 +75,20 @@ export default factories.createCoreController('api::list.list', ({ strapi }) => 
     return {
       username: user.username,
       lists: listsWithCounts,
+    };
+  },
+
+  async getStats(ctx) {
+    const [listCount, placeCount, userCountResult] = await Promise.all([
+      strapi.documents('api::list.list').count({ filters: { isPublic: { $eq: true } } }),
+      strapi.documents('api::list-item.list-item').count({}),
+      strapi.db.query('plugin::users-permissions.user').count({}),
+    ]);
+
+    ctx.body = {
+      publicListCount: listCount,
+      placeCount,
+      userCount: userCountResult,
     };
   },
 

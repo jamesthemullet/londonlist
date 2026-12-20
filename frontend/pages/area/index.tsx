@@ -3,10 +3,9 @@ import Link from "next/link";
 import { useAppContext } from "../../context/AppContext";
 import { AREA_META, encodeAreaSlug } from "../../lib/area-meta";
 import { buildOgImageUrl } from "../../lib/og-image";
+import { safeJsonLd } from "../../lib/json-ld";
+import { SITE_URL } from "../../lib/site";
 import styles from "./area.module.css";
-
-const SITE_URL =
-	process.env.NEXT_PUBLIC_SITE_URL || "https://londonlist.vercel.app";
 
 export function buildAreaIndexJsonLd(siteUrl: string): object {
 	return {
@@ -19,12 +18,25 @@ export function buildAreaIndexJsonLd(siteUrl: string): object {
 	};
 }
 
+export function buildAreaIndexBreadcrumbJsonLd(siteUrl: string): object {
+	return {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [
+			{ "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+			{ "@type": "ListItem", position: 2, name: "Explore", item: `${siteUrl}/explore` },
+			{ "@type": "ListItem", position: 3, name: "Browse by area", item: `${siteUrl}/area` },
+		],
+	};
+}
+
 const OG_IMAGE = buildOgImageUrl({ title: 'Browse London by Area — London List' }, SITE_URL);
 
 export default function AreaIndexPage() {
 	const { user, initialized } = useAppContext();
 	const areas = Object.entries(AREA_META);
 	const jsonLd = buildAreaIndexJsonLd(SITE_URL);
+	const breadcrumbJsonLd = buildAreaIndexBreadcrumbJsonLd(SITE_URL);
 
 	return (
 		<>
@@ -34,37 +46,42 @@ export default function AreaIndexPage() {
 					name="description"
 					content="Explore places across London's neighbourhoods and boroughs — museums, restaurants, parks, bars and more."
 				/>
-				<meta name="viewport" content="width=device-width, initial-scale=1" />
 				<link rel="canonical" href={`${SITE_URL}/area`} />
-				<meta property="og:type" content="website" />
-				<meta property="og:site_name" content="London List" />
+				<meta property="og:type" key="og:type" content="website" />
+				<meta property="og:site_name" key="og:site_name" content="London List" />
 				<meta
 					property="og:title"
+					key="og:title"
 					content="Browse London by Area — London List"
 				/>
 				<meta
 					property="og:description"
+					key="og:description"
 					content="Explore places across London's neighbourhoods and boroughs — museums, restaurants, parks, bars and more."
 				/>
-				<meta property="og:url" content={`${SITE_URL}/area`} />
-				<meta property="og:locale" content="en_GB" />
-				<meta property="og:image" content={OG_IMAGE} />
-				<meta name="twitter:card" content="summary_large_image" />
+				<meta property="og:url" key="og:url" content={`${SITE_URL}/area`} />
+				<meta property="og:locale" key="og:locale" content="en_GB" />
+				<meta property="og:image" key="og:image" content={OG_IMAGE} />
+				<meta name="twitter:card" key="twitter:card" content="summary_large_image" />
 				<meta
 					name="twitter:title"
+					key="twitter:title"
 					content="Browse London by Area — London List"
 				/>
 				<meta
 					name="twitter:description"
+					key="twitter:description"
 					content="Explore places across London's neighbourhoods and boroughs."
 				/>
-				<meta name="twitter:image" content={OG_IMAGE} />
+				<meta name="twitter:image" key="twitter:image" content={OG_IMAGE} />
 				{jsonLd && (
-					// biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is server-generated; JSON.stringify output is XSS-safe
-					<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+					// biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
+					<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
 				)}
+				{/* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS */}
+				<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
 			</Head>
-			<main className={styles.main}>
+			<div className={styles.main}>
 				<nav aria-label="Breadcrumb" className={styles.breadcrumb}>
 					<Link href="/explore">Explore</Link>
 					{" › "}
@@ -108,7 +125,7 @@ export default function AreaIndexPage() {
 						</li>
 					))}
 				</ul>
-			</main>
+			</div>
 		</>
 	);
 }

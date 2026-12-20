@@ -1,15 +1,18 @@
-import { gql } from '@apollo/client';
-import { useMutation } from '@apollo/client/react';
 import Head from 'next/head';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { GetServerSideProps } from 'next';
 import { useAppContext } from '../../../context/AppContext';
-import { useAuthHeader } from '../../../hooks/use-auth-header';
+import { useCopyList } from '../../../hooks/use-copy-list';
+import { usePlanLimits } from '../../../hooks/use-plan-limits';
 import ShareButtons from '../../../components/share-buttons/share-buttons';
+import OpenInMapsButton from '../../../components/open-in-maps-button/open-in-maps-button';
 import { buildOgImageUrl } from '../../../lib/og-image';
 import { buildPlaceUrl } from '../../../lib/place';
+import { safeJsonLd, schemaTypeForCategory } from '../../../lib/json-ld';
+import { API_URL, SITE_URL } from '../../../lib/site';
+import type { PublicList as PublicExploreList } from '../../../lib/public-list';
 import BookingLinks from '../../../components/booking-links/booking-links';
 import styles from '../[username].module.css';
 import type { MapItem } from '../../../components/map/list-map';
@@ -18,10 +21,6 @@ const ListMap = dynamic(() => import('../../../components/map/list-map'), {
   ssr: false,
   loading: () => <div className={styles.mapLoader} role="status" aria-label="Map loading">Loading map…</div>,
 });
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://londonlist.vercel.app';
-
-const API_URL = process.env.STRAPI_URL || 'http://127.0.0.1:1337';
 
 type ListItem = {
   documentId: string;
@@ -57,15 +56,7 @@ type RelatedList = {
   categories: string[];
 };
 
-type PublicExploreList = {
-  documentId: string;
-  name: string;
-  username: string | null;
-  itemCount: number;
-  categories: string[];
-};
-
-type PageState = 'found' | 'private' | 'not_found';
+type PageState = 'found' | 'private';
 
 type Props = {
   pageState: PageState;
@@ -109,67 +100,14 @@ export function selectRelatedLists(
     }));
 }
 
-const CREATE_MY_LIST = gql`
-  mutation CopyListCreateMyList($name: String!) {
-    createMyList(name: $name) {
-      documentId
-      name
-    }
-  }
-`;
-
-const COPY_LIST_ITEM = gql`
-  mutation CopyListCreateListItem($osm_id: String!, $name: String!, $category: String, $list: ID) {
-    createListItem(
-      data: { osm_id: $osm_id, name: $name, category: $category, completed: false, list: $list }
-    ) {
-      documentId
-    }
-  }
-`;
-
 type CopyListButtonProps = {
   items: ListItem[];
   listName: string;
 };
 
 export function CopyListButton({ items, listName }: CopyListButtonProps) {
-  const authHeader = useAuthHeader();
-  const [copyState, setCopyState] = useState<'idle' | 'copying' | 'done' | 'error' | 'limit_reached'>('idle');
-  const [createMyList] = useMutation<{ createMyList: { documentId: string } }>(CREATE_MY_LIST);
-  const [createListItem] = useMutation(COPY_LIST_ITEM);
-
-  async function handleCopy() {
-    setCopyState('copying');
-    try {
-      const { data } = await createMyList({
-        variables: { name: listName },
-        context: { headers: authHeader },
-      });
-      const newListId = data?.createMyList?.documentId;
-      if (!newListId) throw new Error('Failed to create list');
-      for (const item of items) {
-        await createListItem({
-          variables: {
-            osm_id: item.osm_id,
-            name: item.name,
-            category: item.category ?? null,
-            list: newListId,
-          },
-          context: { headers: authHeader },
-        });
-      }
-      setCopyState('done');
-    } catch (err) {
-      const graphqlErr = err as { graphQLErrors?: Array<{ extensions?: { code?: string } }> };
-      const code = graphqlErr.graphQLErrors?.[0]?.extensions?.code;
-      if (code === 'FREE_LIST_LIMIT_REACHED') {
-        setCopyState('limit_reached');
-      } else {
-        setCopyState('error');
-      }
-    }
-  }
+  const { freeListLimit } = usePlanLimits();
+  const { copyState, handleCopy } = useCopyList(listName, items);
 
   if (copyState === 'done') {
     return (
@@ -186,7 +124,7 @@ export function CopyListButton({ items, listName }: CopyListButtonProps) {
     return (
       <div className={styles.copyLimitReached}>
         <p className={styles.copyLimitMessage}>
-          You've reached the 3-list limit on the free plan.
+          You've reached the {freeListLimit}-list limit on the free plan.
         </p>
         <Link href="/pricing" className={styles.copyLimitUpgradeLink}>
           Upgrade to Pro to copy this list →
@@ -211,24 +149,6 @@ export function CopyListButton({ items, listName }: CopyListButtonProps) {
       )}
     </div>
   );
-}
-
-const SCHEMA_TYPE_MAP: Record<string, string> = {
-  museum: 'Museum',
-  restaurant: 'Restaurant',
-  cafe: 'CafeOrCoffeeShop',
-  bar: 'BarOrPub',
-  park: 'Park',
-  hotel: 'Hotel',
-  theatre: 'PerformingArtsTheater',
-  cinema: 'MovieTheater',
-  gallery: 'ArtGallery',
-  library: 'Library',
-};
-
-function schemaTypeForCategory(category: string | null): string {
-  if (!category) return 'TouristAttraction';
-  return SCHEMA_TYPE_MAP[category.toLowerCase()] ?? 'TouristAttraction';
 }
 
 export function buildOgDescription(listData: PublicListData): string {
@@ -279,24 +199,34 @@ export function buildItemListJsonLd(
 
 export default function PublicListPage({ pageState, listData, username, listId, otherLists = [], relatedLists = [] }: Props) {
   const { user, initialized } = useAppContext();
-  if (pageState === 'not_found') {
-    return (
-      <main className={styles.main}>
-        <p>List not found.</p>
-      </main>
-    );
-  }
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+
+  useEffect(() => {
+    try {
+      setBannerDismissed(sessionStorage.getItem('listConversionBannerDismissed') === '1');
+    } catch {}
+  }, []);
+
+  const showBanner = initialized && !user && !bannerDismissed;
+
+  const dismissBanner = () => {
+    setBannerDismissed(true);
+    try {
+      sessionStorage.setItem('listConversionBannerDismissed', '1');
+    } catch {}
+  };
 
   if (pageState === 'private') {
     return (
       <>
         <Head>
           <title>{username}&apos;s List — London List</title>
+          <meta name="robots" content="noindex" />
         </Head>
-        <main className={styles.main}>
+        <div className={styles.main}>
           <h1 className={styles.heading}>{username}&apos;s List</h1>
           <p className={styles.privateMessage}>This list is private.</p>
-        </main>
+        </div>
       </>
     );
   }
@@ -337,25 +267,24 @@ export default function PublicListPage({ pageState, listData, username, listId, 
           {listName} — {username}&apos;s London List
         </title>
         <meta name="description" content={pageDescription} />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="canonical" href={canonicalUrl} />
-        <meta property="og:type" content="article" />
-        <meta property="og:site_name" content="London List" />
-        <meta property="og:title" content={pageTitle} />
-        <meta property="og:description" content={pageDescription} />
-        <meta property="og:url" content={canonicalUrl} />
-        <meta property="og:image" content={ogImage} />
-        <meta property="og:locale" content="en_GB" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={pageTitle} />
-        <meta name="twitter:description" content={pageDescription} />
-        <meta name="twitter:image" content={ogImage} />
+        <meta property="og:type" key="og:type" content="article" />
+        <meta property="og:site_name" key="og:site_name" content="London List" />
+        <meta property="og:title" key="og:title" content={pageTitle} />
+        <meta property="og:description" key="og:description" content={pageDescription} />
+        <meta property="og:url" key="og:url" content={canonicalUrl} />
+        <meta property="og:image" key="og:image" content={ogImage} />
+        <meta property="og:locale" key="og:locale" content="en_GB" />
+        <meta name="twitter:card" key="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" key="twitter:title" content={pageTitle} />
+        <meta name="twitter:description" key="twitter:description" content={pageDescription} />
+        <meta name="twitter:image" key="twitter:image" content={ogImage} />
         {jsonLd && (
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is server-generated; JSON.stringify output is XSS-safe
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
         )}
       </Head>
-      <main className={styles.main}>
+      <div className={showBanner ? `${styles.main} ${styles.mainWithBanner}` : styles.main}>
         <h1 className={styles.heading}>{listName}</h1>
         <div className={styles.metaRow}>
           <p className={styles.subtitle}>
@@ -378,11 +307,11 @@ export default function PublicListPage({ pageState, listData, username, listId, 
             </div>
             <p className={styles.mapLegend}>
               <span className={styles.mapLegendItem}>
-                <span className={styles.mapLegendDot} style={{ background: '#c724b1' }} aria-hidden="true" />
+                <span className={`${styles.mapLegendDot} ${styles.mapLegendDotTodo}`} aria-hidden="true" />
                 To do
               </span>
               <span className={styles.mapLegendItem}>
-                <span className={styles.mapLegendDot} style={{ background: '#22c55e' }} aria-hidden="true" />
+                <span className={`${styles.mapLegendDot} ${styles.mapLegendDotDone}`} aria-hidden="true" />
                 Done
               </span>
             </p>
@@ -392,6 +321,14 @@ export default function PublicListPage({ pageState, listData, username, listId, 
         {initialized && user && items.length > 0 && (
           <CopyListButton items={items} listName={listName} />
         )}
+        {(() => {
+          const todoWithCoords = todo.filter(
+            (i): i is typeof i & { lat: number; lng: number } => i.lat != null && i.lng != null,
+          );
+          return todoWithCoords.length > 0 ? (
+            <OpenInMapsButton places={todoWithCoords} />
+          ) : null;
+        })()}
         {items.length === 0 ? (
           <p className={styles.empty}>This list is empty.</p>
         ) : (
@@ -458,7 +395,7 @@ export default function PublicListPage({ pageState, listData, username, listId, 
             )}
           </div>
         )}
-      </main>
+      </div>
       {otherLists.length > 0 && (
         <section className={styles.moreLists} aria-label={`More lists by ${username}`}>
           <h2 className={styles.moreListsHeading}>More by {username}</h2>
@@ -509,7 +446,7 @@ export default function PublicListPage({ pageState, listData, username, listId, 
         </section>
       )}
 
-      {initialized && !user && (
+      {showBanner && (
         <aside className={styles.conversionBanner}>
           <p className={styles.conversionHeadline}>
             {items.length > 0 ? (
@@ -521,7 +458,7 @@ export default function PublicListPage({ pageState, listData, username, listId, 
           <p className={styles.conversionTagline}>
             {items.length > 0
               ? "Sign up free to copy this list and track your own London adventures."
-              : "Build your own London bucket list — it’s free."}
+              : "Build your own London bucket list — it's free."}
           </p>
           <Link
             href={
@@ -533,6 +470,14 @@ export default function PublicListPage({ pageState, listData, username, listId, 
           >
             {items.length > 0 ? "Copy this list" : "Create your list"}
           </Link>
+          <button
+            type="button"
+            onClick={dismissBanner}
+            className={styles.conversionDismiss}
+            aria-label="Dismiss sign-up prompt"
+          >
+            ×
+          </button>
         </aside>
       )}
     </>
@@ -559,7 +504,7 @@ export const getServerSideProps: GetServerSideProps<Props> = async (context) => 
       return { props: { pageState: 'private', listData: null, username, listId, otherLists: [], relatedLists: [] } };
     }
     if (listRes.status === 404) {
-      return { props: { pageState: 'not_found', listData: null, username, listId, otherLists: [], relatedLists: [] } };
+      return { notFound: true };
     }
     if (listRes.ok) {
       const data: PublicListData = await listRes.json();
@@ -580,8 +525,8 @@ export const getServerSideProps: GetServerSideProps<Props> = async (context) => 
 
       return { props: { pageState: 'found', listData: data, username, listId, otherLists, relatedLists } };
     }
-    return { props: { pageState: 'not_found', listData: null, username, listId, otherLists: [], relatedLists: [] } };
+    return { notFound: true };
   } catch {
-    return { props: { pageState: 'not_found', listData: null, username, listId, otherLists: [], relatedLists: [] } };
+    return { notFound: true };
   }
 };

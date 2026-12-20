@@ -1,6 +1,9 @@
 User-agent: *
 Allow: /
 Disallow: /my-list
+Disallow: /account
+Disallow: /login
+Disallow: /reset-password
 Disallow: /api/
 
-Sitemap: https://londonlist.vercel.app/sitemap.xml
+Sitemap: https://londonlist.orange-sky-0189.workers.dev/sitemap.xml

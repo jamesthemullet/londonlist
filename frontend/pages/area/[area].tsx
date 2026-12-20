@@ -7,11 +7,9 @@ import { useAppContext } from "../../context/AppContext";
 import { AREA_META, decodeAreaSlug } from "../../lib/area-meta";
 import { buildOgImageUrl } from "../../lib/og-image";
 import { buildPlaceUrl } from "../../lib/place";
+import { safeJsonLd, schemaTypeForCategory } from "../../lib/json-ld";
+import { API_URL, SITE_URL } from "../../lib/site";
 import styles from "./area.module.css";
-
-const API_URL = process.env.STRAPI_URL || "http://127.0.0.1:1337";
-const SITE_URL =
-	process.env.NEXT_PUBLIC_SITE_URL || "https://londonlist.vercel.app";
 
 const PLACES_BY_AREA_QUERY = `
   query GetPlacesByArea($area: String!) {
@@ -45,6 +43,19 @@ export function groupByCategory(places: Place[]): Record<string, Place[]> {
 	return grouped;
 }
 
+export function buildAreaBreadcrumbJsonLd(areaLabel: string, areaSlug: string, siteUrl: string): object {
+	return {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [
+			{ "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+			{ "@type": "ListItem", position: 2, name: "Explore", item: `${siteUrl}/explore` },
+			{ "@type": "ListItem", position: 3, name: "Browse by area", item: `${siteUrl}/area` },
+			{ "@type": "ListItem", position: 4, name: areaLabel, item: `${siteUrl}/area/${areaSlug}` },
+		],
+	};
+}
+
 export function buildAreaPageJsonLd(
 	areaLabel: string,
 	description: string,
@@ -60,7 +71,7 @@ export function buildAreaPageJsonLd(
 		url: `${siteUrl}/area/${slug}`,
 		numberOfItems: places.length,
 		hasPart: places.slice(0, 20).map((p) => ({
-			"@type": "TouristAttraction",
+			"@type": schemaTypeForCategory(p.category),
 			name: p.name,
 			...(p.lat && p.lng
 				? {
@@ -80,6 +91,7 @@ type Props = {
 	areaSlug: string;
 	areaLabel: string;
 	areaDescription: string;
+	fetchError?: boolean;
 };
 
 export default function AreaPage({
@@ -87,6 +99,7 @@ export default function AreaPage({
 	areaSlug,
 	areaLabel,
 	areaDescription,
+	fetchError = false,
 }: Props) {
 	const { user, initialized } = useAppContext();
 	const grouped = groupByCategory(places);
@@ -101,31 +114,33 @@ export default function AreaPage({
 		areaSlug,
 		SITE_URL,
 	);
+	const breadcrumbJsonLd = buildAreaBreadcrumbJsonLd(areaLabel, areaSlug, SITE_URL);
 
 	return (
 		<>
 			<Head>
 				<title>{pageTitle}</title>
 				<meta name="description" content={areaDescription} />
-				<meta name="viewport" content="width=device-width, initial-scale=1" />
 				<link rel="canonical" href={canonicalUrl} />
-				<meta property="og:type" content="website" />
-				<meta property="og:site_name" content="London List" />
-				<meta property="og:title" content={pageTitle} />
-				<meta property="og:description" content={areaDescription} />
-				<meta property="og:url" content={canonicalUrl} />
-				<meta property="og:locale" content="en_GB" />
-				<meta property="og:image" content={ogImage} />
-				<meta name="twitter:card" content="summary_large_image" />
-				<meta name="twitter:title" content={pageTitle} />
-				<meta name="twitter:description" content={areaDescription} />
-				<meta name="twitter:image" content={ogImage} />
+				<meta property="og:type" key="og:type" content="website" />
+				<meta property="og:site_name" key="og:site_name" content="London List" />
+				<meta property="og:title" key="og:title" content={pageTitle} />
+				<meta property="og:description" key="og:description" content={areaDescription} />
+				<meta property="og:url" key="og:url" content={canonicalUrl} />
+				<meta property="og:locale" key="og:locale" content="en_GB" />
+				<meta property="og:image" key="og:image" content={ogImage} />
+				<meta name="twitter:card" key="twitter:card" content="summary_large_image" />
+				<meta name="twitter:title" key="twitter:title" content={pageTitle} />
+				<meta name="twitter:description" key="twitter:description" content={areaDescription} />
+				<meta name="twitter:image" key="twitter:image" content={ogImage} />
 				{jsonLd && (
-					// biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is server-generated; JSON.stringify output is XSS-safe
-					<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+					// biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
+					<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
 				)}
+				{/* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS */}
+				<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
 			</Head>
-			<main className={styles.main}>
+			<div className={styles.main}>
 				<nav aria-label="Breadcrumb" className={styles.breadcrumb}>
 					<Link href="/explore">Explore</Link>
 					{" › "}
@@ -152,12 +167,21 @@ export default function AreaPage({
 
 				{places.length === 0 ? (
 					<div className={styles.empty}>
-						<p>No places saved in {areaLabel} yet.</p>
-						<p>
-							<Link href="/register?ref=area-empty">
-								Be the first to add places here.
-							</Link>
-						</p>
+						{fetchError ? (
+							<p>
+								Something went wrong loading places in {areaLabel}. Please try
+								again later.
+							</p>
+						) : (
+							<>
+								<p>No places saved in {areaLabel} yet.</p>
+								<p>
+									<Link href="/register?ref=area-empty">
+										Be the first to add places here.
+									</Link>
+								</p>
+							</>
+						)}
 					</div>
 				) : (
 					<>
@@ -215,7 +239,7 @@ export default function AreaPage({
 						Browse all public lists →
 					</Link>
 				</div>
-			</main>
+			</div>
 		</>
 	);
 }
@@ -253,6 +277,7 @@ export const getServerSideProps: GetServerSideProps<Props> = async (
 					areaSlug,
 					areaLabel: meta.label,
 					areaDescription: meta.description,
+					fetchError: true,
 				},
 			};
 		}
@@ -275,6 +300,7 @@ export const getServerSideProps: GetServerSideProps<Props> = async (
 				areaSlug,
 				areaLabel: meta.label,
 				areaDescription: meta.description,
+				fetchError: true,
 			},
 		};
 	}

@@ -16,6 +16,13 @@
       "allowedVersions": "!/^16\\.4\\.0$/"
     }
   ],
-  "schedule": ["* 2-5 * * *"],
-  "rebaseWhen": "conflicted"
+  "schedule": ["* 2-5 * * 1"],
+  "rebaseWhen": "conflicted",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "automerge": true
+  },
+  "vulnerabilityAlerts": {
+    "automerge": true
+  }
 }

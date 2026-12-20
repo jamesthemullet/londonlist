@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMutation } from '@apollo/client/react';
 import { useRouter } from 'next/router';
@@ -91,6 +91,15 @@ describe('RegisterRoute — rendering', () => {
     render(<RegisterRoute />);
     expect(screen.getByText(/3.20 characters/i)).toBeInTheDocument();
   });
+
+  it('links the username hint to the username input via aria-describedby', () => {
+    render(<RegisterRoute />);
+    const usernameInput = screen.getByLabelText('Username');
+    expect(usernameInput).toHaveAttribute('aria-describedby', 'username-hint');
+    expect(document.getElementById('username-hint')).toBeInTheDocument();
+    expect(document.getElementById('username-hint')).toHaveTextContent(/3.20 characters/i);
+  });
+
 });
 
 describe('RegisterRoute — form validation', () => {
@@ -245,6 +254,42 @@ describe('RegisterRoute — successful registration', () => {
       expect(mockCookieSet).toHaveBeenCalledWith('token', 'reg-jwt', expect.any(Object));
     });
   });
+
+  it('does not call the mutation when the form is submitted while invalid', async () => {
+    const mockRegister = jest.fn();
+    mockUseMutation.mockReturnValue([mockRegister, { loading: false, error: null }]);
+
+    const { container } = render(<RegisterRoute />);
+
+    // leave the form empty/invalid and submit the <form> directly, bypassing
+    // the disabled Sign Up button
+    const form = container.querySelector('form');
+    if (!form) throw new Error('form not found');
+    fireEvent.submit(form);
+
+    await waitFor(() => {
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+  });
+
+  it('does not set the user or redirect when the mutation resolves without a user', async () => {
+    const mockRegister = jest.fn().mockResolvedValue({
+      data: { register: { jwt: 'reg-jwt', user: null } },
+    });
+    mockUseMutation.mockReturnValue([mockRegister, { loading: false, error: null }]);
+
+    render(<RegisterRoute />);
+
+    await fillForm('londonexplorer', 'bob@test.com', 'password123');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign Up' }));
+
+    await waitFor(() => {
+      expect(mockRegister).toHaveBeenCalled();
+    });
+    expect(mockSetUser).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockCookieSet).not.toHaveBeenCalled();
+  });
 });
 
 describe('RegisterRoute — already logged-in redirect', () => {
@@ -390,6 +435,75 @@ describe('RegisterRoute — copy-list flow', () => {
     expect(mockMutationFn).toHaveBeenCalledTimes(1);
     expect(mockMutationFn).toHaveBeenCalledWith({
       variables: { username: 'londonexplorer', email: 'bob@test.com', password: 'password123' },
+    });
+  });
+});
+
+describe('RegisterRoute — ?next= redirect', () => {
+  const fakeUser = {
+    id: '1',
+    documentId: 'doc-1',
+    username: 'londonexplorer',
+    email: 'bob@test.com',
+    isPro: false,
+  };
+
+  it('redirects to ?next= path after successful registration', async () => {
+    mockUseRouter.mockReturnValue({
+      push: mockPush,
+      replace: mockReplace,
+      query: { next: '/pricing' },
+    });
+    const mockRegister = jest.fn().mockResolvedValue({
+      data: { register: { jwt: 'reg-jwt', user: fakeUser } },
+    });
+    mockUseMutation.mockReturnValue([mockRegister, { loading: false, error: null }]);
+
+    render(<RegisterRoute />);
+    await fillForm('londonexplorer', 'bob@test.com', 'password123');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign Up' }));
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith('/pricing');
+    });
+  });
+
+  it('falls back to /my-list when ?next= is an absolute URL', async () => {
+    mockUseRouter.mockReturnValue({
+      push: mockPush,
+      replace: mockReplace,
+      query: { next: 'https://evil.com' },
+    });
+    const mockRegister = jest.fn().mockResolvedValue({
+      data: { register: { jwt: 'reg-jwt', user: fakeUser } },
+    });
+    mockUseMutation.mockReturnValue([mockRegister, { loading: false, error: null }]);
+
+    render(<RegisterRoute />);
+    await fillForm('londonexplorer', 'bob@test.com', 'password123');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign Up' }));
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith('/my-list');
+    });
+  });
+
+  it('redirects to ?next= path when already logged in', async () => {
+    mockUseRouter.mockReturnValue({
+      push: mockPush,
+      replace: mockReplace,
+      query: { next: '/account' },
+    });
+    mockUseAppContext.mockReturnValue({
+      user: { id: '1', username: 'alice' },
+      initialized: true,
+      setUser: mockSetUser,
+    });
+
+    render(<RegisterRoute />);
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith('/account');
     });
   });
 });

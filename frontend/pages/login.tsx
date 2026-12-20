@@ -4,21 +4,18 @@ import Cookie from 'js-cookie';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAppContext } from '../context/AppContext';
+import { useRedirectIfAuthed } from '../hooks/use-auth-redirect';
 import Loader from '../components/Loader';
 import Form from '../components/core/form/form';
+import { getSafeNext } from '../lib/nav';
+import { USER_FIELDS_FRAGMENT, type UserFields } from '../lib/user-fields';
 
 type LoginMutationData = {
   login: {
     jwt: string;
-    user: {
-      id: string;
-      documentId: string;
-      username: string;
-      email: string;
-      isPro: boolean;
-    };
+    user: UserFields;
   };
 };
 
@@ -32,25 +29,19 @@ const LOGIN_MUTATION = gql`
     login(input: { identifier: $identifier, password: $password }) {
       jwt
       user {
-        id
-        documentId
-        username
-        email
-        isPro
+        ...UserFields
       }
     }
   }
+  ${USER_FIELDS_FRAGMENT}
 `;
 
 export default function LoginRoute() {
   const { user, initialized, setUser } = useAppContext();
   const router = useRouter();
+  const nextPath = getSafeNext(router.query);
 
-  useEffect(() => {
-    if (initialized && user) {
-      router.replace('/my-list');
-    }
-  }, [initialized, user, router]);
+  useRedirectIfAuthed(initialized, user, nextPath ?? '/my-list');
 
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [loginMutation, { loading, error }] = useMutation<
@@ -69,7 +60,7 @@ export default function LoginRoute() {
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'strict',
       });
-      router.push('/my-list');
+      router.push(nextPath ?? '/my-list');
     }
   };
 
@@ -80,6 +71,7 @@ export default function LoginRoute() {
       <Head>
         <title>Log in — London List</title>
         <meta name="description" content="Log in to your London List account to manage your London to-do lists." />
+        <meta name="robots" content="noindex, nofollow" />
       </Head>
       <Form
         title="Login"

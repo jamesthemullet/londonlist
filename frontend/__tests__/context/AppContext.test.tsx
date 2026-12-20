@@ -13,6 +13,7 @@ jest.mock('../../pages/_app', () => ({
 
 import Cookie from 'js-cookie';
 import { client } from '../../pages/_app';
+
 const mockCookieGet = Cookie.get as jest.Mock;
 const mockClientQuery = (client as unknown as { query: jest.Mock }).query;
 
@@ -25,6 +26,34 @@ function TestConsumer() {
       <span data-testid="isPro">{user ? String(user.isPro) : 'none'}</span>
     </div>
   );
+}
+
+function SetUserConsumer() {
+  const { user, setUser } = useAppContext();
+  return (
+    <div>
+      <span data-testid="username">{user?.username ?? 'none'}</span>
+      <button
+        type="button"
+        onClick={() =>
+          setUser({
+            id: '2',
+            documentId: 'u2',
+            email: 'bob@example.com',
+            username: 'bob',
+            isPro: false,
+          })
+        }
+      >
+        set user
+      </button>
+    </div>
+  );
+}
+
+function BadConsumer(): null {
+  useAppContext();
+  return null;
 }
 
 afterEach(() => {
@@ -110,6 +139,23 @@ describe('AppProvider', () => {
     );
   });
 
+  it('sets initialized to true even when getUser throws a network error', async () => {
+    mockCookieGet.mockReturnValue('token');
+    mockClientQuery.mockRejectedValue(new Error('Network error'));
+
+    render(
+      <AppProvider>
+        <TestConsumer />
+      </AppProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('initialized').textContent).toBe('true');
+    });
+
+    expect(screen.getByTestId('username').textContent).toBe('none');
+  });
+
   it('sets user to null when the query returns null me', async () => {
     mockCookieGet.mockReturnValue('token');
     mockClientQuery.mockResolvedValue({ data: { me: null } });
@@ -129,29 +175,6 @@ describe('AppProvider', () => {
 
   it('allows setUser to update the displayed user', async () => {
     mockCookieGet.mockReturnValue(undefined);
-
-    function SetUserConsumer() {
-      const { user, setUser } = useAppContext();
-      return (
-        <div>
-          <span data-testid="username">{user?.username ?? 'none'}</span>
-          <button
-            type="button"
-            onClick={() =>
-              setUser({
-                id: '2',
-                documentId: 'u2',
-                email: 'bob@example.com',
-                username: 'bob',
-                isPro: false,
-              })
-            }
-          >
-            set user
-          </button>
-        </div>
-      );
-    }
 
     const { getByRole } = render(
       <AppProvider>
@@ -174,11 +197,6 @@ describe('AppProvider', () => {
 describe('useAppContext', () => {
   it('throws when used outside an AppProvider', () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-
-    function BadConsumer() {
-      useAppContext();
-      return null;
-    }
 
     expect(() => render(<BadConsumer />)).toThrow(
       'useAppContext must be used within an AppProvider',

@@ -1,15 +1,10 @@
 import { gql } from '@apollo/client';
 import Cookie from 'js-cookie';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { type ReactNode, createContext, useContext, useEffect, useState } from 'react';
 import { client } from '../pages/_app';
+import { USER_FIELDS_FRAGMENT, type UserFields } from '../lib/user-fields';
 
-type User = {
-  id: string;
-  documentId: string;
-  email: string;
-  username: string;
-  isPro: boolean;
-};
+type User = UserFields;
 
 type AppContextValue = {
   user: User | null;
@@ -23,15 +18,20 @@ type GetMeQueryData = {
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
-export const AppProvider = ({ children }) => {
+export const AppProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
-      const userData = await getUser();
-      setUser(userData);
-      setInitialized(true);
+      try {
+        const userData = await getUser();
+        setUser(userData);
+      } catch {
+        // Network failure — treat as logged-out; initialized must still fire
+      } finally {
+        setInitialized(true);
+      }
     };
     fetchData();
   }, []);
@@ -56,13 +56,10 @@ const getUser = async () => {
     query: gql`
       query {
         me {
-          id
-          documentId
-          email
-          username
-          isPro
+          ...UserFields
         }
       }
+      ${USER_FIELDS_FRAGMENT}
     `,
     context: {
       headers: {

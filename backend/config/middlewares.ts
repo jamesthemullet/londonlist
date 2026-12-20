@@ -19,7 +19,9 @@ export default [
       origin: (ctx: { request: { header: { origin?: string } } }) => {
         const requestOrigin = ctx.request.header.origin;
         if (!requestOrigin) return allowedOrigins[0];
-        if (allowedOrigins.includes(requestOrigin) || vercelPreviewOrigin.test(requestOrigin)) {
+        const isPreview =
+          process.env.NODE_ENV !== 'production' && vercelPreviewOrigin.test(requestOrigin);
+        if (allowedOrigins.includes(requestOrigin) || isPreview) {
           return requestOrigin;
         }
         return allowedOrigins[0];

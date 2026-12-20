@@ -6,24 +6,13 @@ import { useAppContext } from '../context/AppContext';
 import { AREA_META, encodeAreaSlug } from '../lib/area-meta';
 import { CATEGORY_META } from '../lib/category-meta';
 import { buildOgImageUrl } from '../lib/og-image';
+import { safeJsonLd } from '../lib/json-ld';
+import { API_URL, SITE_URL } from '../lib/site';
+import type { PublicList } from '../lib/public-list';
 import styles from './explore.module.css';
 
 export type SortOption = 'most-places' | 'fewest-places' | 'alphabetical' | 'most-viewed';
-
-const API_URL = process.env.STRAPI_URL || 'http://127.0.0.1:1337';
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://londonlist.vercel.app';
 const OG_IMAGE = buildOgImageUrl({ title: 'Explore London Lists — London List' }, SITE_URL);
-
-type PublicList = {
-  documentId: string;
-  name: string;
-  description?: string | null;
-  username: string | null;
-  itemCount: number;
-  viewCount?: number;
-  categories: string[];
-  isFeatured?: boolean;
-};
 
 type Props = {
   lists: PublicList[];
@@ -164,27 +153,30 @@ export default function ExplorePage({ lists }: Props) {
           name="description"
           content="Browse curated lists of things to do in London — hidden gems, restaurants, museums, parks, and more."
         />
-        <meta property="og:title" content="Explore London Lists" />
+        <link rel="canonical" href={`${SITE_URL}/explore`} />
+        <meta property="og:title" key="og:title" content="Explore London Lists" />
         <meta
           property="og:description"
+          key="og:description"
           content="Browse curated lists of things to do in London — hidden gems, restaurants, museums, parks, and more."
         />
-        <meta property="og:type" content="website" />
-        <meta property="og:image" content={OG_IMAGE} />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Explore London Lists" />
+        <meta property="og:type" key="og:type" content="website" />
+        <meta property="og:url" key="og:url" content={`${SITE_URL}/explore`} />
+        <meta property="og:image" key="og:image" content={OG_IMAGE} />
+        <meta name="twitter:card" key="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" key="twitter:title" content="Explore London Lists" />
         <meta
           name="twitter:description"
+          key="twitter:description"
           content="Browse curated lists of things to do in London — hidden gems, restaurants, museums, parks, and more."
         />
-        <meta name="twitter:image" content={OG_IMAGE} />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="twitter:image" key="twitter:image" content={OG_IMAGE} />
         {lists.length > 0 && (
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is server-generated; JSON.stringify output is XSS-safe
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildExplorePageJsonLd(lists, SITE_URL)) }} />
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(buildExplorePageJsonLd(lists, SITE_URL)) }} />
         )}
       </Head>
-      <main className={styles.main}>
+      <div className={styles.main}>
         <div className={styles.hero}>
           <h1 className={styles.heading}>Explore London Lists</h1>
           <p className={styles.subheading}>
@@ -347,7 +339,7 @@ export default function ExplorePage({ lists }: Props) {
             </p>
           </aside>
         )}
-      </main>
+      </div>
     </>
   );
 }

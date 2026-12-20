@@ -1,11 +1,12 @@
 import { FREE_LIST_LIMIT, FREE_ITEM_LIMIT } from './lib/plan-limits';
 import { findUserByUsername } from './lib/find-user-by-username';
+import { isOwnedBy, assertOwned } from './lib/ownership';
+import { toUniquePlaces } from './lib/to-unique-places';
+import { throwLimitError } from './lib/limit-error';
 
-function isOwnedBy(doc: unknown, userId: number): boolean {
-  return ((doc as { user?: { id: number } | null } | null)?.user?.id) === userId;
-}
+export { isOwnedBy };
 
-function requireUser(context: { state?: { user?: unknown } }) {
+export function requireUser(context: { state?: { user?: unknown } }) {
   const user = context.state?.user as { id: number } | undefined;
   if (!user) throw new Error('Forbidden access');
   return user;
@@ -15,13 +16,58 @@ export default {
   register({ strapi }) {
     const extensionService = strapi.plugin('graphql').service('extension');
 
+    extensionService.shadowCRUD('api::list.list').disable();
+    extensionService.shadowCRUD('api::list-item.list-item').disable();
+    extensionService.shadowCRUD('api::city-interest.city-interest').disable();
+
     extensionService.use(() => ({
+      // Disabling shadowCRUD also removes the generated types and fields, so everything
+      // the resolvers below need from those content types has to be declared here.
       typeDefs: `
+        type ListItem {
+          documentId: ID!
+          osm_id: String!
+          name: String!
+          lat: Float
+          lng: Float
+          category: String
+          area: String
+          completed: Boolean
+          visitedAt: DateTime
+          notes: String
+        }
+        input ListItemInput {
+          osm_id: String!
+          name: String!
+          lat: Float
+          lng: Float
+          category: String
+          area: String
+          completed: Boolean
+          visitedAt: DateTime
+          notes: String
+          list: ID
+        }
+        input ListItemUpdateInput {
+          completed: Boolean
+          visitedAt: DateTime
+          notes: String
+        }
+        input ListItemDocumentIdFilter {
+          eq: ID
+        }
+        input ListItemListFilter {
+          documentId: ListItemDocumentIdFilter
+        }
+        input ListItemFilters {
+          list: ListItemListFilter
+        }
         type ListEntity {
           documentId: ID!
           name: String!
           isPublic: Boolean!
           viewCount: Int
+          copyCount: Int
           description: String
           itemCount: Int
           completedCount: Int
@@ -43,6 +89,7 @@ export default {
         }
         extend type Query {
           myLists: [ListEntity]
+          listItems(filters: ListItemFilters, sort: [String]): [ListItem]!
           place(osm_id: String!): PublicPlace
           placesByArea(area: String!): [PublicPlace]
           relatedPlaces(osm_id: String!, limit: Int): [PublicPlace!]!
@@ -50,10 +97,14 @@ export default {
           planLimits: PlanLimits!
         }
         extend type Mutation {
+          createListItem(data: ListItemInput!): ListItem
+          updateListItem(documentId: ID!, data: ListItemUpdateInput!): ListItem
+          deleteListItem(documentId: ID!): DeleteMutationResponse
           createMyList(name: String!, description: String): ListEntity
           updateMyList(documentId: ID!, name: String, isPublic: Boolean, description: String): ListEntity
           deleteMyList(documentId: ID!): Boolean
           copyPublicList(sourceDocumentId: ID!, sourceUsername: String!): ListEntity
+          submitCityInterest(city: String!): Boolean
         }
       `,
       resolvers: {
@@ -66,7 +117,7 @@ export default {
           place: {
             async resolve(_parent, args) {
               const [item] = await strapi.documents('api::list-item.list-item').findMany({
-                filters: { osm_id: { $eq: args.osm_id } },
+                filters: { osm_id: { $eq: args.osm_id }, list: { isPublic: { $eq: true } } },
                 sort: 'createdAt:asc',
                 limit: 1,
               });
@@ -85,35 +136,23 @@ export default {
           },
           placesByArea: {
             async resolve(_parent, args) {
+              const AREA_CAP = 200;
               const items = await strapi.documents('api::list-item.list-item').findMany({
-                filters: { area: { $eq: args.area } },
+                filters: { area: { $eq: args.area }, list: { isPublic: { $eq: true } } },
                 sort: 'createdAt:asc',
+                limit: AREA_CAP * 3,
               });
 
-              const seen = new Set<string>();
-              const places: Array<{
-                osm_id: string;
-                name: string;
-                category: string | null;
-                area: string | null;
-                lat: number | null;
-                lng: number | null;
-              }> = [];
+              const places = items.map((item) => ({
+                osm_id: item.osm_id,
+                name: item.name,
+                category: item.category ?? null,
+                area: item.area ?? null,
+                lat: item.lat ?? null,
+                lng: item.lng ?? null,
+              }));
 
-              for (const item of items) {
-                if (seen.has(item.osm_id)) continue;
-                seen.add(item.osm_id);
-                places.push({
-                  osm_id: item.osm_id,
-                  name: item.name,
-                  category: item.category ?? null,
-                  area: item.area ?? null,
-                  lat: item.lat ?? null,
-                  lng: item.lng ?? null,
-                });
-              }
-
-              return places;
+              return toUniquePlaces(places, AREA_CAP);
             },
           },
           relatedPlaces: {
@@ -121,7 +160,7 @@ export default {
               const cap = Math.min(args.limit ?? 6, 12);
 
               const [target] = await strapi.documents('api::list-item.list-item').findMany({
-                filters: { osm_id: { $eq: args.osm_id } },
+                filters: { osm_id: { $eq: args.osm_id }, list: { isPublic: { $eq: true } } },
                 limit: 1,
               });
 
@@ -131,56 +170,42 @@ export default {
                 filters: {
                   category: { $eq: target.category },
                   osm_id: { $ne: args.osm_id },
+                  list: { isPublic: { $eq: true } },
                 },
                 sort: 'createdAt:desc',
               });
 
-              const seen = new Set<string>();
-              const results: { osm_id: string; name: string; category: string | null; lat: number | null; lng: number | null }[] = [];
-              for (const item of candidates) {
-                if (!seen.has(item.osm_id)) {
-                  seen.add(item.osm_id);
-                  results.push({
-                    osm_id: item.osm_id,
-                    name: item.name,
-                    category: item.category ?? null,
-                    lat: item.lat ?? null,
-                    lng: item.lng ?? null,
-                  });
-                  if (results.length >= cap) break;
-                }
-              }
+              const results = candidates.map((item) => ({
+                osm_id: item.osm_id,
+                name: item.name,
+                category: item.category ?? null,
+                lat: item.lat ?? null,
+                lng: item.lng ?? null,
+              }));
 
-              return results;
+              return toUniquePlaces(results, cap);
             },
           },
           allPlaces: {
             async resolve(_parent, args) {
-              const cap = Math.min(args.limit ?? 5000, 10000);
+              const cap = Math.min(args.limit ?? 500, 2000);
 
               const items = await strapi.documents('api::list-item.list-item').findMany({
+                filters: { list: { isPublic: { $eq: true } } },
                 sort: 'createdAt:asc',
                 limit: cap * 3,
               });
 
-              const seen = new Set<string>();
-              const places: { osm_id: string; name: string; category: string | null; area: string | null; lat: number | null; lng: number | null }[] = [];
+              const places = items.map((item) => ({
+                osm_id: item.osm_id,
+                name: item.name,
+                category: item.category ?? null,
+                area: item.area ?? null,
+                lat: item.lat ?? null,
+                lng: item.lng ?? null,
+              }));
 
-              for (const item of items) {
-                if (seen.has(item.osm_id)) continue;
-                seen.add(item.osm_id);
-                places.push({
-                  osm_id: item.osm_id,
-                  name: item.name,
-                  category: item.category ?? null,
-                  area: item.area ?? null,
-                  lat: item.lat ?? null,
-                  lng: item.lng ?? null,
-                });
-                if (places.length >= cap) break;
-              }
-
-              return places;
+              return toUniquePlaces(places, cap);
             },
           },
           listItems: {
@@ -191,17 +216,16 @@ export default {
 
               if (listDocumentId) {
                 // Fetch items via the list relation to ensure correct scoping
-                const list = await strapi.documents('api::list.list').findOne({
-                  documentId: listDocumentId,
-                  populate: {
-                    user: true,
-                    list_items: { sort: 'createdAt:desc' },
-                  },
-                });
-
-                if (!list || !isOwnedBy(list, user.id)) {
-                  throw new Error('Forbidden access');
-                }
+                const list = assertOwned(
+                  await strapi.documents('api::list.list').findOne({
+                    documentId: listDocumentId,
+                    populate: {
+                      user: true,
+                      list_items: { sort: 'createdAt:desc' },
+                    },
+                  }),
+                  user.id,
+                );
 
                 return (list.list_items as unknown[]) ?? [];
               }
@@ -209,15 +233,6 @@ export default {
               return strapi.documents('api::list-item.list-item').findMany({
                 filters: { user: { id: { $eq: user.id } } },
                 sort: args.sort ?? 'createdAt:desc',
-              });
-            },
-          },
-          listSettings: {
-            async resolve(_parent, _args, context) {
-              const user = requireUser(context);
-
-              return strapi.documents('api::list-setting.list-setting').findMany({
-                filters: { user: { id: { $eq: user.id } } },
               });
             },
           },
@@ -247,18 +262,18 @@ export default {
             async resolve(_parent, args, context) {
               const user = requireUser(context);
 
-              const existing = await strapi.documents('api::list-item.list-item').findOne({
-                documentId: args.documentId,
-                populate: ['user'],
-              });
+              assertOwned(
+                await strapi.documents('api::list-item.list-item').findOne({
+                  documentId: args.documentId,
+                  populate: ['user'],
+                }),
+                user.id,
+              );
 
-              if (!existing || !isOwnedBy(existing, user.id)) {
-                throw new Error('Forbidden access');
-              }
-
+              const { completed, visitedAt, notes } = args.data ?? {};
               return strapi.documents('api::list-item.list-item').update({
                 documentId: args.documentId,
-                data: args.data,
+                data: { completed, visitedAt, notes },
               });
             },
           },
@@ -266,14 +281,13 @@ export default {
             async resolve(_parent, args, context) {
               const user = requireUser(context);
 
-              const existing = await strapi.documents('api::list-item.list-item').findOne({
-                documentId: args.documentId,
-                populate: ['user'],
-              });
-
-              if (!existing || !isOwnedBy(existing, user.id)) {
-                throw new Error('Forbidden access');
-              }
+              assertOwned(
+                await strapi.documents('api::list-item.list-item').findOne({
+                  documentId: args.documentId,
+                  populate: ['user'],
+                }),
+                user.id,
+              );
 
               return strapi.documents('api::list-item.list-item').delete({
                 documentId: args.documentId,
@@ -287,13 +301,13 @@ export default {
               const { list: listDocumentId, ...itemData } = args.data;
 
               if (listDocumentId) {
-                const list = await strapi.documents('api::list.list').findOne({
-                  documentId: listDocumentId,
-                  populate: ['user'],
-                });
-                if (!list || !isOwnedBy(list, user.id)) {
-                  throw new Error('Forbidden access');
-                }
+                assertOwned(
+                  await strapi.documents('api::list.list').findOne({
+                    documentId: listDocumentId,
+                    populate: ['user'],
+                  }),
+                  user.id,
+                );
 
                 const fullUser = await strapi.db
                   .query('plugin::users-permissions.user')
@@ -305,11 +319,7 @@ export default {
                     fields: ['documentId'],
                   });
                   if (existingItems.length >= FREE_ITEM_LIMIT) {
-                    const err = new Error('Free plan item limit reached') as Error & {
-                      extensions?: Record<string, unknown>;
-                    };
-                    err.extensions = { code: 'FREE_ITEM_LIMIT_REACHED' };
-                    throw err;
+                    throwLimitError('Free plan item limit reached', 'FREE_ITEM_LIMIT_REACHED');
                   }
                 }
               }
@@ -320,34 +330,6 @@ export default {
                   user: user.id,
                   list: listDocumentId ?? null,
                 },
-              });
-            },
-          },
-          createListSetting: {
-            async resolve(_parent, args, context) {
-              const user = requireUser(context);
-
-              return strapi.documents('api::list-setting.list-setting').create({
-                data: { ...args.data, user: user.id },
-              });
-            },
-          },
-          updateListSetting: {
-            async resolve(_parent, args, context) {
-              const user = requireUser(context);
-
-              const existing = await strapi.documents('api::list-setting.list-setting').findOne({
-                documentId: args.documentId,
-                populate: ['user'],
-              });
-
-              if (!existing || !isOwnedBy(existing, user.id)) {
-                throw new Error('Forbidden access');
-              }
-
-              return strapi.documents('api::list-setting.list-setting').update({
-                documentId: args.documentId,
-                data: args.data,
               });
             },
           },
@@ -364,40 +346,41 @@ export default {
               });
 
               if (!fullUser?.isPro && existingLists.length >= FREE_LIST_LIMIT) {
-                const err = new Error('Free plan limit reached') as Error & {
-                  extensions?: Record<string, unknown>;
-                };
-                err.extensions = { code: 'FREE_LIST_LIMIT_REACHED' };
-                throw err;
+                throwLimitError('Free plan limit reached', 'FREE_LIST_LIMIT_REACHED');
               }
 
-              const newList = await strapi.documents('api::list.list').create({
-                data: { name: args.name, description: args.description ?? null, isPublic: false, user: user.id },
+              // On first list creation, migrate any pre-existing unassigned items into it. They are
+              // linked as part of the create because db.query().updateMany() cannot set relations.
+              const itemsToAdopt =
+                existingLists.length === 0
+                  ? await strapi.documents('api::list-item.list-item').findMany({
+                      filters: { user: { id: { $eq: user.id } }, list: { id: { $null: true } } },
+                      fields: ['documentId'],
+                    })
+                  : [];
+
+              return strapi.documents('api::list.list').create({
+                data: {
+                  name: args.name,
+                  description: args.description ?? null,
+                  isPublic: false,
+                  user: user.id,
+                  list_items: itemsToAdopt.map((item) => item.documentId),
+                },
               });
-
-              // On first list creation, migrate any pre-existing unassigned items into it
-              if (existingLists.length === 0) {
-                await strapi.db.query('api::list-item.list-item').updateMany({
-                  where: { user: user.id, list: null },
-                  data: { list: newList.id },
-                });
-              }
-
-              return newList;
             },
           },
           updateMyList: {
             async resolve(_parent, args, context) {
               const user = requireUser(context);
 
-              const existing = await strapi.documents('api::list.list').findOne({
-                documentId: args.documentId,
-                populate: ['user'],
-              });
-
-              if (!existing || !isOwnedBy(existing, user.id)) {
-                throw new Error('Forbidden access');
-              }
+              assertOwned(
+                await strapi.documents('api::list.list').findOne({
+                  documentId: args.documentId,
+                  populate: ['user'],
+                }),
+                user.id,
+              );
 
               const updateData: Record<string, unknown> = {};
               if (args.name !== undefined) updateData.name = args.name;
@@ -414,20 +397,40 @@ export default {
             async resolve(_parent, args, context) {
               const user = requireUser(context);
 
-              const existing = await strapi.documents('api::list.list').findOne({
-                documentId: args.documentId,
-                populate: ['user'],
-              });
-
-              if (!existing || !isOwnedBy(existing, user.id)) {
-                throw new Error('Forbidden access');
-              }
+              assertOwned(
+                await strapi.documents('api::list.list').findOne({
+                  documentId: args.documentId,
+                  populate: ['user'],
+                }),
+                user.id,
+              );
 
               await strapi.db.query('api::list-item.list-item').deleteMany({
                 where: { list: { document_id: args.documentId } },
               });
 
               await strapi.documents('api::list.list').delete({ documentId: args.documentId });
+              return true;
+            },
+          },
+          submitCityInterest: {
+            async resolve(_parent, args, context) {
+              const user = requireUser(context);
+
+              const existing = await strapi.documents('api::city-interest.city-interest').findMany({
+                filters: { user: { id: { $eq: user.id } } },
+                limit: 1,
+              });
+
+              if (existing.length > 0) return true;
+
+              const city = (args.city ?? '').trim();
+              if (!city) return false;
+
+              await strapi.documents('api::city-interest.city-interest').create({
+                data: { city, user: user.id } as unknown as never,
+              });
+
               return true;
             },
           },
@@ -461,11 +464,7 @@ export default {
               });
 
               if (!fullUser?.isPro && existingLists.length >= FREE_LIST_LIMIT) {
-                const err = new Error('Free plan list limit reached') as Error & {
-                  extensions?: Record<string, unknown>;
-                };
-                err.extensions = { code: 'FREE_LIST_LIMIT_REACHED' };
-                throw err;
+                throwLimitError('Free plan list limit reached', 'FREE_LIST_LIMIT_REACHED');
               }
 
               const typedSourceList = sourceList as typeof sourceList & {
@@ -508,6 +507,11 @@ export default {
                 }),
               );
 
+              await strapi.documents('api::list.list').update({
+                documentId: args.sourceDocumentId,
+                data: { copyCount: ((sourceList as { copyCount?: number }).copyCount ?? 0) + 1 } as unknown as never,
+              });
+
               return {
                 ...newList,
                 itemCount: itemsToCopy.length,
@@ -516,6 +520,13 @@ export default {
             },
           },
         },
+      },
+      resolversConfig: {
+        'Query.planLimits': { auth: false },
+        'Query.place': { auth: false },
+        'Query.placesByArea': { auth: false },
+        'Query.relatedPlaces': { auth: false },
+        'Query.allPlaces': { auth: false },
       },
     }));
   },
@@ -539,23 +550,22 @@ async function grantPermissions(strapi) {
   if (!authenticatedRole) return;
 
   const actions = [
+    'api::stripe.stripe.createCheckoutSession',
+    'api::stripe.stripe.confirmCheckoutSession',
+    'api::stripe.stripe.createCustomerPortalSession',
+  ];
+
+  const actionsToDisable = [
     'api::list-item.list-item.find',
     'api::list-item.list-item.findOne',
     'api::list-item.list-item.create',
     'api::list-item.list-item.update',
     'api::list-item.list-item.delete',
-    'api::list-setting.list-setting.find',
-    'api::list-setting.list-setting.findOne',
-    'api::list-setting.list-setting.create',
-    'api::list-setting.list-setting.update',
     'api::list.list.find',
     'api::list.list.findOne',
     'api::list.list.create',
     'api::list.list.update',
     'api::list.list.delete',
-    'api::stripe.stripe.createCheckoutSession',
-    'api::stripe.stripe.confirmCheckoutSession',
-    'api::stripe.stripe.createCustomerPortalSession',
   ];
 
   for (const action of actions) {
@@ -571,6 +581,19 @@ async function grantPermissions(strapi) {
       await strapi.db.query('plugin::users-permissions.permission').update({
         where: { id: existing.id },
         data: { enabled: true },
+      });
+    }
+  }
+
+  for (const action of actionsToDisable) {
+    const existing = await strapi.db
+      .query('plugin::users-permissions.permission')
+      .findOne({ where: { action, role: authenticatedRole.id } });
+
+    if (existing?.enabled) {
+      await strapi.db.query('plugin::users-permissions.permission').update({
+        where: { id: existing.id },
+        data: { enabled: false },
       });
     }
   }

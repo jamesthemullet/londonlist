@@ -4,6 +4,7 @@ import type { Route, Request as PlaywrightRequest } from '@playwright/test';
 const GRAPHQL_URL = '**/graphql';
 
 const MOCK_USER = {
+  __typename: 'UsersPermissionsMe',
   id: '1',
   documentId: 'doc_abc123',
   username: 'testuser',
@@ -15,7 +16,7 @@ const MOCK_LIST = {
   __typename: 'ListEntity',
   documentId: 'list_abc123',
   name: 'My List',
-  description: null,
+  description: null as string | null,
   isPublic: false,
   viewCount: 0,
   itemCount: 2,
@@ -29,8 +30,8 @@ const MOCK_ITEM_TODO = {
   category: 'museum',
   completed: false,
   osm_id: 'node/123',
-  visitedAt: null,
-  notes: null,
+  visitedAt: null as string | null,
+  notes: null as string | null,
   lat: 51.5076,
   lng: -0.0994,
 };
@@ -43,7 +44,7 @@ const MOCK_ITEM_DONE = {
   completed: true,
   osm_id: 'node/456',
   visitedAt: '2026-01-01T00:00:00.000Z',
-  notes: null,
+  notes: null as string | null,
   lat: 51.5055,
   lng: -0.091,
 };
@@ -106,6 +107,23 @@ test.describe('List map', () => {
     await expect(page.locator('.leaflet-marker-icon')).toHaveCount(2);
 
     await page.locator('.leaflet-marker-icon').first().click();
+
+    const popup = page.locator('.leaflet-popup-content');
+    await expect(popup).toBeVisible();
+    await expect(popup).toContainText('Tate Modern');
+    await expect(popup).toContainText('museum');
+  });
+
+  test('tabbing to a pin and pressing Enter opens its popup', async ({ page }) => {
+    await page.goto('/my-list');
+
+    await expect(page.locator('.leaflet-marker-icon')).toHaveCount(2);
+
+    await page.locator('.leaflet-container').focus();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.leaflet-marker-icon').first()).toBeFocused();
+
+    await page.keyboard.press('Enter');
 
     const popup = page.locator('.leaflet-popup-content');
     await expect(popup).toBeVisible();

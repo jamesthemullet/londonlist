@@ -1,12 +1,12 @@
 import Head from 'next/head';
 import Link from 'next/link';
 import type { GetServerSideProps } from 'next';
+import ShareButtons from '../../components/share-buttons/share-buttons';
 import { useAppContext } from '../../context/AppContext';
 import { buildOgImageUrl } from '../../lib/og-image';
+import { safeJsonLd } from '../../lib/json-ld';
+import { API_URL, SITE_URL } from '../../lib/site';
 import styles from './[username].module.css';
-
-const API_URL = process.env.STRAPI_URL || 'http://127.0.0.1:1337';
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://londonlist.vercel.app';
 
 export function buildProfileJsonLd(
   username: string,
@@ -45,24 +45,13 @@ type ProfileData = {
   lists: PublicList[];
 };
 
-type PageState = 'found' | 'not_found';
-
 type Props = {
-  pageState: PageState;
   profileData: ProfileData | null;
   username: string;
 };
 
-export default function ProfilePage({ pageState, profileData, username }: Props) {
+export default function ProfilePage({ profileData, username }: Props) {
   const { user, initialized } = useAppContext();
-
-  if (pageState === 'not_found') {
-    return (
-      <main className={styles.main}>
-        <p>User not found.</p>
-      </main>
-    );
-  }
 
   const lists = profileData?.lists ?? [];
   const totalPlaces = lists.reduce((sum, l) => sum + l.itemCount, 0);
@@ -83,23 +72,20 @@ export default function ProfilePage({ pageState, profileData, username }: Props)
       <Head>
         <title>{ogTitle} — London List</title>
         <meta name="description" content={ogDescription} />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="canonical" href={ogUrl} />
-        <meta property="og:title" content={ogTitle} />
-        <meta property="og:description" content={ogDescription} />
-        <meta property="og:url" content={ogUrl} />
-        <meta property="og:type" content="profile" />
-        <meta property="og:image" content={ogImage} />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={ogTitle} />
-        <meta name="twitter:description" content={ogDescription} />
-        <meta name="twitter:image" content={ogImage} />
-        {buildProfileJsonLd(username, lists, SITE_URL) && (
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is server-generated; JSON.stringify output is XSS-safe
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildProfileJsonLd(username, lists, SITE_URL)) }} />
-        )}
+        <meta property="og:title" key="og:title" content={ogTitle} />
+        <meta property="og:description" key="og:description" content={ogDescription} />
+        <meta property="og:url" key="og:url" content={ogUrl} />
+        <meta property="og:type" key="og:type" content="profile" />
+        <meta property="og:image" key="og:image" content={ogImage} />
+        <meta name="twitter:card" key="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" key="twitter:title" content={ogTitle} />
+        <meta name="twitter:description" key="twitter:description" content={ogDescription} />
+        <meta name="twitter:image" key="twitter:image" content={ogImage} />
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(buildProfileJsonLd(username, lists, SITE_URL)) }} />
       </Head>
-      <main className={styles.main}>
+      <div className={styles.main}>
         <h1 className={styles.heading}>{username}&apos;s London Lists</h1>
         <p className={styles.stats}>
           {lists.length} public {listWord} &middot; {totalPlaces} {placeWord} &middot;{' '}
@@ -140,7 +126,20 @@ export default function ProfilePage({ pageState, profileData, username }: Props)
             })}
           </ul>
         )}
-      </main>
+
+        {initialized && user?.username === username && (
+          <section className={styles.shareSection} aria-label="Share your profile">
+            <h2 className={styles.shareSectionHeading}>Share your profile</h2>
+            <p className={styles.shareSectionText}>
+              Let friends and family discover your London lists.
+            </p>
+            <ShareButtons
+              url={`${SITE_URL}/profile/${username}`}
+              title={`${username}'s London Lists on London List`}
+            />
+          </section>
+        )}
+      </div>
 
       {initialized && !user && (
         <aside className={styles.conversionBanner}>
@@ -165,14 +164,14 @@ export const getServerSideProps: GetServerSideProps<Props> = async (context) => 
   try {
     const res = await fetch(`${API_URL}/api/lists/public/${username}`);
     if (res.status === 404) {
-      return { props: { pageState: 'not_found', profileData: null, username } };
+      return { notFound: true };
     }
     if (res.ok) {
       const data: ProfileData = await res.json();
-      return { props: { pageState: 'found', profileData: data, username } };
+      return { props: { profileData: data, username } };
     }
-    return { props: { pageState: 'not_found', profileData: null, username } };
+    return { notFound: true };
   } catch {
-    return { props: { pageState: 'not_found', profileData: null, username } };
+    return { notFound: true };
   }
 };

@@ -62,15 +62,26 @@ describe('stripe controller', () => {
       expect(ctx.unauthorized).toHaveBeenCalledWith('Authentication required');
     });
 
+    it('returns badRequest when the user is already a Pro subscriber', async () => {
+      dbQuery.findOne.mockResolvedValue({ isPro: true, stripeCustomerId: 'cus_existing' });
+      const ctx = createCtx({ state: { user: { id: 1, email: 'a@example.com' } }, request: { body: {} } });
+      const result = await stripeController.createCheckoutSession(ctx);
+      expect(ctx.badRequest).toHaveBeenCalledWith('Already subscribed to a Pro plan');
+      expect(result).toEqual({ status: 400, msg: 'Already subscribed to a Pro plan' });
+      expect(mockStripeInstance.checkout.sessions.create).not.toHaveBeenCalled();
+    });
+
     it('returns internalServerError when the relevant price id is not configured', async () => {
       delete process.env.STRIPE_PRO_PRICE_ID;
+      dbQuery.findOne.mockResolvedValue({ isPro: false, stripeCustomerId: null });
       const ctx = createCtx({ state: { user: { id: 1, email: 'a@example.com' } } });
       const result = await stripeController.createCheckoutSession(ctx);
       expect(ctx.internalServerError).toHaveBeenCalledWith('Stripe is not configured');
       expect(result).toEqual({ status: 500, msg: 'Stripe is not configured' });
     });
 
-    it('creates a monthly checkout session for an authenticated user', async () => {
+    it('creates a monthly checkout session with trial for a new customer', async () => {
+      dbQuery.findOne.mockResolvedValue({ isPro: false, stripeCustomerId: null });
       mockStripeInstance.checkout.sessions.create.mockResolvedValue({
         url: 'https://checkout/monthly',
       });
@@ -88,6 +99,7 @@ describe('stripe controller', () => {
           customer_email: 'user@example.com',
           client_reference_id: '42',
           metadata: { userId: '42' },
+          subscription_data: { trial_period_days: 14 },
           success_url: expect.stringContaining('https://example.com/pricing'),
           cancel_url: 'https://example.com/pricing?checkout=cancelled',
         }),
@@ -95,7 +107,27 @@ describe('stripe controller', () => {
       expect(result).toEqual({ url: 'https://checkout/monthly' });
     });
 
+    it('reuses the existing Stripe customer and skips the trial for a returning customer', async () => {
+      dbQuery.findOne.mockResolvedValue({ isPro: false, stripeCustomerId: 'cus_returning' });
+      mockStripeInstance.checkout.sessions.create.mockResolvedValue({
+        url: 'https://checkout/returning',
+      });
+      const ctx = createCtx({
+        state: { user: { id: 42, email: 'user@example.com' } },
+        request: { body: {} },
+      });
+
+      const result = await stripeController.createCheckoutSession(ctx);
+
+      const callArg = mockStripeInstance.checkout.sessions.create.mock.calls[0][0];
+      expect(callArg.customer).toBe('cus_returning');
+      expect(callArg.customer_email).toBeUndefined();
+      expect(callArg.subscription_data).toBeUndefined();
+      expect(result).toEqual({ url: 'https://checkout/returning' });
+    });
+
     it('creates an annual checkout session when billingPeriod is annual', async () => {
+      dbQuery.findOne.mockResolvedValue({ isPro: false, stripeCustomerId: null });
       mockStripeInstance.checkout.sessions.create.mockResolvedValue({
         url: 'https://checkout/annual',
       });
@@ -108,6 +140,19 @@ describe('stripe controller', () => {
 
       expect(mockStripeInstance.checkout.sessions.create).toHaveBeenCalledWith(
         expect.objectContaining({ line_items: [{ price: 'price_annual', quantity: 1 }] }),
+      );
+    });
+
+    it('throws when STRIPE_SECRET_KEY is not configured', async () => {
+      delete process.env.STRIPE_SECRET_KEY;
+      dbQuery.findOne.mockResolvedValue({ isPro: false, stripeCustomerId: null });
+      const ctx = createCtx({
+        state: { user: { id: 42, email: 'user@example.com' } },
+        request: { body: {} },
+      });
+
+      await expect(stripeController.createCheckoutSession(ctx)).rejects.toThrow(
+        'STRIPE_SECRET_KEY is not configured',
       );
     });
   });
@@ -192,6 +237,25 @@ describe('stripe controller', () => {
 
       const result = await stripeController.confirmCheckoutSession(ctx);
 
+      expect(result).toEqual({ isPro: true });
+    });
+
+    it('falls back to metadata.userId when client_reference_id is absent', async () => {
+      mockStripeInstance.checkout.sessions.retrieve.mockResolvedValue({
+        client_reference_id: null,
+        metadata: { userId: '1' },
+        payment_status: 'paid',
+        customer: 'cus_123',
+        subscription: null,
+      });
+      const ctx = createCtx({
+        state: { user: { id: 1 } },
+        request: { body: { sessionId: 'cs_123' } },
+      });
+
+      const result = await stripeController.confirmCheckoutSession(ctx);
+
+      expect(ctx.forbidden).not.toHaveBeenCalled();
       expect(result).toEqual({ isPro: true });
     });
   });
@@ -283,6 +347,34 @@ describe('stripe controller', () => {
       expect(ctx.body).toEqual({ received: true });
     });
 
+    it('does not touch the database when checkout.session.completed has no userId', async () => {
+      mockStripeInstance.webhooks.constructEvent.mockReturnValue({
+        type: 'checkout.session.completed',
+        data: { object: { client_reference_id: null, metadata: {}, customer: 'cus_7' } },
+      });
+      const ctx = webhookCtx();
+
+      await stripeController.webhook(ctx);
+
+      expect(dbQuery.update).not.toHaveBeenCalled();
+      expect(ctx.status).toBe(200);
+    });
+
+    it('activates pro on checkout.session.completed using metadata.userId when client_reference_id is absent', async () => {
+      mockStripeInstance.webhooks.constructEvent.mockReturnValue({
+        type: 'checkout.session.completed',
+        data: { object: { client_reference_id: null, metadata: { userId: '7' }, customer: 'cus_7' } },
+      });
+      const ctx = webhookCtx();
+
+      await stripeController.webhook(ctx);
+
+      expect(dbQuery.update).toHaveBeenCalledWith({
+        where: { id: '7' },
+        data: { isPro: true, stripeCustomerId: 'cus_7' },
+      });
+    });
+
     it('deactivates pro on customer.subscription.deleted', async () => {
       mockStripeInstance.webhooks.constructEvent.mockReturnValue({
         type: 'customer.subscription.deleted',
@@ -329,6 +421,19 @@ describe('stripe controller', () => {
         where: { stripeCustomerId: 'cus_7' },
         data: { isPro: true },
       });
+    });
+
+    it('takes no action on customer.subscription.updated with a status that is neither active nor inactive', async () => {
+      mockStripeInstance.webhooks.constructEvent.mockReturnValue({
+        type: 'customer.subscription.updated',
+        data: { object: { customer: 'cus_7', status: 'incomplete' } },
+      });
+      const ctx = webhookCtx();
+
+      await stripeController.webhook(ctx);
+
+      expect(dbQuery.updateMany).not.toHaveBeenCalled();
+      expect(ctx.status).toBe(200);
     });
 
     it('acknowledges unhandled event types without touching the database', async () => {

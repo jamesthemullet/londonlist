@@ -4,19 +4,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import { useAppContext } from '../context/AppContext';
+import { usePlanLimits } from '../hooks/use-plan-limits';
+import { buildOgImageUrl } from '../lib/og-image';
+import { safeJsonLd } from '../lib/json-ld';
+import { API_URL, SITE_URL } from '../lib/site';
 import styles from './pricing.module.css';
-
-const API_URL = process.env.STRAPI_URL || 'http://127.0.0.1:1337';
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://londonlist.vercel.app';
-
-const FREE_FEATURES = [
-  'Up to 3 lists',
-  'Public & private lists',
-  'Place search across London',
-  'Progress tracking & completion',
-  'Monthly explorer streak',
-  'Share your list with friends',
-];
+const OG_IMAGE = buildOgImageUrl({ title: 'Pricing — London List' }, SITE_URL);
 
 const PRO_FEATURES = [
   'Everything in Free',
@@ -29,7 +22,7 @@ const PRO_FEATURES = [
 
 type BillingPeriod = 'monthly' | 'annual';
 
-export function buildPricingJsonLd(siteUrl: string): object {
+export function buildPricingJsonLd(siteUrl: string, freeListLimit = 3): object {
   return {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
@@ -45,7 +38,7 @@ export function buildPricingJsonLd(siteUrl: string): object {
         name: 'Free',
         price: '0',
         priceCurrency: 'GBP',
-        description: 'Up to 3 lists, place search, progress tracking, and sharing.',
+        description: `Up to ${freeListLimit} lists, place search, progress tracking, and sharing.`,
       },
       {
         '@type': 'Offer',
@@ -71,10 +64,20 @@ export function buildPricingJsonLd(siteUrl: string): object {
 
 export default function PricingPage() {
   const { user, setUser } = useAppContext();
+  const { freeListLimit } = usePlanLimits();
+  const FREE_FEATURES = [
+    `Up to ${freeListLimit} lists`,
+    'Public & private lists',
+    'Place search across London',
+    'Progress tracking & completion',
+    'Monthly explorer streak',
+    'Share your list with friends',
+  ];
   const router = useRouter();
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>('monthly');
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState(false);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
   const [portalError, setPortalError] = useState<string | null>(null);
   const checkoutStatus = router.query.checkout;
@@ -95,9 +98,15 @@ export default function PricingPage() {
     })
       .then((response) => response.json())
       .then((data) => {
-        if (data?.isPro) setUser({ ...user, isPro: true });
+        if (data?.isPro) {
+          setUser({ ...user, isPro: true });
+        } else {
+          setConfirmError(true);
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        setConfirmError(true);
+      });
   }, [checkoutStatus, sessionId, user, setUser]);
 
   const handleManageSubscription = async () => {
@@ -151,35 +160,46 @@ export default function PricingPage() {
 
   const monthlyEquivalent = billingPeriod === 'annual' ? '£3.33' : '£3.99';
   const annualTotal = '£39.99';
+  const trialNoteText =
+    billingPeriod === 'annual'
+      ? `14 days free — then ${annualTotal}/year. Cancel anytime.`
+      : '14 days free — then £3.99/month. Cancel anytime.';
 
   return (
     <>
       <Head>
         <title>Pricing — London List</title>
         <meta name="description" content="Simple pricing for London List. Start free, upgrade to Pro for unlimited lists, analytics and more." />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="canonical" href={`${SITE_URL}/pricing`} />
-        <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="London List" />
-        <meta property="og:title" content="Pricing — London List" />
-        <meta property="og:description" content="Simple pricing for London List. Start free, upgrade to Pro for unlimited lists, analytics and more." />
-        <meta property="og:url" content={`${SITE_URL}/pricing`} />
-        <meta property="og:locale" content="en_GB" />
-        <meta name="twitter:card" content="summary" />
-        <meta name="twitter:title" content="Pricing — London List" />
-        <meta name="twitter:description" content="Simple pricing for London List. Start free, upgrade to Pro for unlimited lists, analytics and more." />
-        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is server-generated; JSON.stringify output is XSS-safe */}
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildPricingJsonLd(SITE_URL)) }} />
+        <meta property="og:type" key="og:type" content="website" />
+        <meta property="og:site_name" key="og:site_name" content="London List" />
+        <meta property="og:title" key="og:title" content="Pricing — London List" />
+        <meta property="og:description" key="og:description" content="Simple pricing for London List. Start free, upgrade to Pro for unlimited lists, analytics and more." />
+        <meta property="og:url" key="og:url" content={`${SITE_URL}/pricing`} />
+        <meta property="og:image" key="og:image" content={OG_IMAGE} />
+        <meta property="og:locale" key="og:locale" content="en_GB" />
+        <meta name="twitter:card" key="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" key="twitter:title" content="Pricing — London List" />
+        <meta name="twitter:description" key="twitter:description" content="Simple pricing for London List. Start free, upgrade to Pro for unlimited lists, analytics and more." />
+        <meta name="twitter:image" key="twitter:image" content={OG_IMAGE} />
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(buildPricingJsonLd(SITE_URL, freeListLimit)) }} />
       </Head>
-      <main className={styles.main}>
+      <div className={styles.main}>
         <div className={styles.hero}>
           <h1 className={styles.heading}>Simple, honest pricing</h1>
           <p className={styles.subheading}>
             Start free. Upgrade when you need more.
           </p>
-          {checkoutStatus === 'success' && (
+          {checkoutStatus === 'success' && !confirmError && (
             <p className={styles.ctaNote}>
               Payment successful! It may take a moment for Pro features to unlock.
+            </p>
+          )}
+          {confirmError && (
+            <p role="alert" className={styles.checkoutErrorMessage}>
+              Something went wrong confirming your payment. Please try refreshing or{' '}
+              <a href="mailto:hello@londonlist.co.uk">contact support</a>.
             </p>
           )}
         </div>
@@ -289,7 +309,7 @@ export default function PricingPage() {
                   >
                     {isRedirecting ? 'Redirecting…' : 'Start 14-day free trial'}
                   </button>
-                  <p className={styles.trialNote}>14 days free — then £3.99/month. Cancel anytime.</p>
+                  <p className={styles.trialNote}>{trialNoteText}</p>
                   {!user && (
                     <p className={styles.ctaNote}>You&rsquo;ll need to sign in first.</p>
                   )}
@@ -317,7 +337,7 @@ export default function PricingPage() {
             <div className={styles.faqItem}>
               <dt className={styles.faqQuestion}>Can I try London List for free?</dt>
               <dd className={styles.faqAnswer}>
-                Yes — the Free plan is unlimited in time. Create up to 3 lists,
+                Yes — the Free plan is unlimited in time. Create up to {freeListLimit} lists,
                 track your London adventures, and share them with friends at no cost.
               </dd>
             </div>
@@ -346,7 +366,7 @@ export default function PricingPage() {
             </div>
           </dl>
         </div>
-      </main>
+      </div>
     </>
   );
 }

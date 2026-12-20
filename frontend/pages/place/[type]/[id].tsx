@@ -6,10 +6,9 @@ import BookingLinks from '../../../components/booking-links/booking-links';
 import RelatedPlaces from '../../../components/related-places/related-places';
 import type { PublicPlace } from '../../../lib/place';
 import { buildOgImageUrl } from '../../../lib/og-image';
+import { safeJsonLd, schemaTypeForCategory } from '../../../lib/json-ld';
+import { API_URL, SITE_URL } from '../../../lib/site';
 import styles from './[id].module.css';
-
-const API_URL = process.env.STRAPI_URL || 'http://127.0.0.1:1337';
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://londonlist.vercel.app';
 
 const PLACE_QUERY = `
   query GetPlace($osm_id: String!) {
@@ -35,10 +34,22 @@ const RELATED_PLACES_QUERY = `
   }
 `;
 
+export function buildBreadcrumbJsonLd(placeName: string, siteUrl: string): object {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+      { '@type': 'ListItem', position: 2, name: 'Explore', item: `${siteUrl}/explore` },
+      { '@type': 'ListItem', position: 3, name: placeName },
+    ],
+  };
+}
+
 export function buildPlaceJsonLd(place: PublicPlace, siteUrl: string): object {
   const jsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
-    '@type': 'TouristAttraction',
+    '@type': schemaTypeForCategory(place.category),
     name: place.name,
     url: `${siteUrl}/place/${place.osm_id}`,
     containedInPlace: {
@@ -72,6 +83,7 @@ export default function PlaceDetailPage({ place, relatedPlaces }: Props) {
     : `${place.name} is a place in London. Add it to your bucket list on London List.`;
   const canonicalUrl = `${SITE_URL}/place/${place.osm_id}`;
   const jsonLd = buildPlaceJsonLd(place, SITE_URL);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(place.name, SITE_URL);
 
   return (
     <>
@@ -79,23 +91,28 @@ export default function PlaceDetailPage({ place, relatedPlaces }: Props) {
         <title>{pageTitle}</title>
         <meta name="description" content={pageDescription} />
         <link rel="canonical" href={canonicalUrl} />
-        <meta property="og:type" content="place" />
-        <meta property="og:site_name" content="London List" />
-        <meta property="og:title" content={pageTitle} />
-        <meta property="og:description" content={pageDescription} />
-        <meta property="og:url" content={canonicalUrl} />
-        <meta property="og:image" content={ogImage} />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={pageTitle} />
-        <meta name="twitter:description" content={pageDescription} />
-        <meta name="twitter:image" content={ogImage} />
+        <meta property="og:type" key="og:type" content="place" />
+        <meta property="og:site_name" key="og:site_name" content="London List" />
+        <meta property="og:title" key="og:title" content={pageTitle} />
+        <meta property="og:description" key="og:description" content={pageDescription} />
+        <meta property="og:url" key="og:url" content={canonicalUrl} />
+        <meta property="og:image" key="og:image" content={ogImage} />
+        <meta name="twitter:card" key="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" key="twitter:title" content={pageTitle} />
+        <meta name="twitter:description" key="twitter:description" content={pageDescription} />
+        <meta name="twitter:image" key="twitter:image" content={ogImage} />
         <script
           type="application/ld+json"
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: structured data, not user content
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
+        />
+        <script
+          type="application/ld+json"
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
         />
       </Head>
-      <main className={styles.main}>
+      <div className={styles.main}>
         <nav className={styles.breadcrumb} aria-label="Breadcrumb">
           <Link href="/explore" className={styles.breadcrumbLink}>
             Explore
@@ -115,6 +132,7 @@ export default function PlaceDetailPage({ place, relatedPlaces }: Props) {
             href={`https://www.openstreetmap.org/${place.osm_id}`}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="View on OpenStreetMap (opens in new tab)"
           >
             View on OpenStreetMap ↗
           </a>
@@ -128,7 +146,7 @@ export default function PlaceDetailPage({ place, relatedPlaces }: Props) {
         />
         <BookingLinks name={place.name} category={place.category ?? null} />
         <RelatedPlaces places={relatedPlaces} />
-      </main>
+      </div>
     </>
   );
 }

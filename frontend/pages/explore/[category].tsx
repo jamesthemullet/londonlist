@@ -3,21 +3,12 @@ import Link from 'next/link';
 import type { GetServerSideProps } from 'next';
 import { useAppContext } from '../../context/AppContext';
 import { buildOgImageUrl } from '../../lib/og-image';
+import { safeJsonLd } from '../../lib/json-ld';
 import { CATEGORY_META } from '../../lib/category-meta';
 import type { CategoryMeta } from '../../lib/category-meta';
+import { API_URL, SITE_URL } from '../../lib/site';
+import type { PublicList } from '../../lib/public-list';
 import styles from '../explore.module.css';
-
-const API_URL = process.env.STRAPI_URL || 'http://127.0.0.1:1337';
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://londonlist.vercel.app';
-
-type PublicList = {
-  documentId: string;
-  name: string;
-  description?: string | null;
-  username: string | null;
-  itemCount: number;
-  categories: string[];
-};
 
 export function buildCategoryJsonLd(
   category: string,
@@ -65,22 +56,21 @@ export default function CategoryExplorePage({ lists, category, meta }: Props) {
         <title>{pageTitle}</title>
         <meta name="description" content={meta.description} />
         <link rel="canonical" href={ogUrl} />
-        <meta property="og:title" content={`London ${meta.label} Lists`} />
-        <meta property="og:description" content={meta.description} />
-        <meta property="og:url" content={ogUrl} />
-        <meta property="og:type" content="website" />
-        <meta property="og:image" content={ogImage} />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={`London ${meta.label} Lists`} />
-        <meta name="twitter:description" content={meta.description} />
-        <meta name="twitter:image" content={ogImage} />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta property="og:title" key="og:title" content={`London ${meta.label} Lists`} />
+        <meta property="og:description" key="og:description" content={meta.description} />
+        <meta property="og:url" key="og:url" content={ogUrl} />
+        <meta property="og:type" key="og:type" content="website" />
+        <meta property="og:image" key="og:image" content={ogImage} />
+        <meta name="twitter:card" key="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" key="twitter:title" content={`London ${meta.label} Lists`} />
+        <meta name="twitter:description" key="twitter:description" content={meta.description} />
+        <meta name="twitter:image" key="twitter:image" content={ogImage} />
         {jsonLd && (
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is server-generated; JSON.stringify output is XSS-safe
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
         )}
       </Head>
-      <main className={styles.main}>
+      <div className={styles.main}>
         <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
           <Link href="/explore">Explore</Link>
           {' › '}
@@ -154,7 +144,7 @@ export default function CategoryExplorePage({ lists, category, meta }: Props) {
         <Link href="/explore" className={styles.backLink}>
           ← All lists
         </Link>
-      </main>
+      </div>
     </>
   );
 }

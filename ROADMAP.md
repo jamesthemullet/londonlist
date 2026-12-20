@@ -1,49 +1,92 @@
 # Product Roadmap — London List
 
-The core loop already works: search places, save to a list, track what you want to do. What's
-missing is anything that makes a saved place easy to revisit or discover more of — no related
-places, no browsing by area, no way to see a place's own page. Everything below is scored
-against four jobs:
+The core product is now live at https://londonlist.orange-sky-0189.workers.dev. Users can search places,
+save them to named lists, browse by area or category, share lists publicly, copy templates,
+and upgrade to Pro via Stripe. The focus shifts to monetisation, deeper engagement, and
+SEO-driven acquisition.
+
+Every feature is scored against four jobs:
 
 - **Acquisition** — brings new visitors in
 - **Engagement** — deepens a single visit
 - **Retention** — earns a repeat visit
-- **Fun** — no metric, just delight
+- **Monetisation** — generates revenue
 
-Every feature is broken into a **PR sequence** — each step small enough for a human to review in
-about 15 minutes. Genuinely atomic changes are left as one PR.
+## Shipped
 
-## Now (ship in weeks — reuses existing infra)
+### Individual place pages — *Acquisition, SEO*
+- [x] GraphQL query for a single place by slug/ID.
+- [x] Place detail page (`pages/place/[type]/[id].tsx`) with structured data and add-to-list.
 
-### 1. Individual place pages — *Acquisition, SEO*
-Each place currently only exists inside search results and the saved list — give each one its
-own crawlable, shareable URL.
+### Related/nearby places — *Engagement, Retention*
+- [x] GraphQL query: places sharing category/area with a given place.
+- [x] Related-places component on the place detail page.
 
-1. GraphQL query for a single place by slug/ID — pure function + tests, reusing the existing
-   Apollo Client setup against the Strapi API.
-2. A place detail page (`pages/place/[slug].tsx`) rendering it.
+### Browse by area — *Acquisition, Engagement*
+- [x] GraphQL query: places filtered by area.
+- [x] Area listing page + area filter UI (`pages/area/[area].tsx`).
 
-### 2. Related/nearby places — *Engagement, Retention*
-Once individual place pages exist (feature 1), surface a few nearby or same-category places at
-the bottom.
+### List sharing — *Acquisition, Fun*
+- [x] Shareable-slug field/endpoint for a user's list.
+- [x] Read-only shared-list page (`pages/list/[username]/[listId].tsx`).
+- [x] "Share my list" UI — copy link and social share buttons.
 
-1. GraphQL query: places sharing category/area with a given place — pure function + tests.
-2. Component rendering the related-places list on the place detail page.
+## Now (highest priority)
 
-### 3. Browse by area — *Acquisition, Engagement*
-A dedicated way to browse places by London area/borough, rather than only via search.
+### Affiliate revenue activation — *Monetisation*
+Booking links (OpenTable, Booking.com, Viator) are wired but inactive until affiliate
+accounts are registered. See GitHub issue #239 (`needs-human`).
 
-1. GraphQL query: places filtered by area — pure function + tests.
-2. An area listing page + area filter UI, reusing the search results component's rendering.
+- [ ] **(human: routines skip this)** Viator: apply at https://www.viator.com/partner, then set
+  `NEXT_PUBLIC_VIATOR_PARTNER_ID` in production once approved. About 8% commission on tour and
+  ticket bookings from the "Find tours & tickets" links.
 
-## Next (this quarter — moderate new build)
+### Upgrade conversion — *Monetisation*
+- [ ] Near-limit upgrade nudge when a free user approaches the place or list limit.
+- [ ] Annual plan option on the pricing page alongside the monthly plan.
 
-### 4. List sharing — *Acquisition, Fun*
-Let a user share their personal to-do list (or a subset of it) via a public link.
+### Analytics — *all jobs*
+There are no analytics on the site yet, so there's no way to tell whether Pro upgrades, list
+sharing or the booking links get used. Add Cloudflare Web Analytics: it's free and cookieless, so
+it needs no consent banner.
 
-1. A shareable-slug field/endpoint for a user's list — pure function + tests.
-2. A read-only shared-list page rendering it.
-3. A "share my list" UI action generating and copying the link.
+- [ ] **(human: routines skip this)** Create a Cloudflare Web Analytics site for londonlist and set
+  its beacon token as `NEXT_PUBLIC_CF_BEACON_TOKEN` in production.
+- [ ] Load the Cloudflare beacon script in `frontend/pages/_document.tsx` when
+  `NEXT_PUBLIC_CF_BEACON_TOKEN` is set, and render nothing when it isn't.
+
+### Discovery & SEO — *Acquisition*
+- [ ] Schema.org `BreadcrumbList` on place and area pages.
+- [ ] `hreflang` / language meta once internationalisation is considered.
+- [ ] Proper HTTP 404 for every unknown slug (currently some pages soft-404 with 200).
+
+### Gauge demand for other cities — *Acquisition, Retention*
+Early users want to share lists for places they've been on holiday (Tokyo, Paris…), but the app,
+search and brand are London-only. Before committing to a multi-city build or a rebrand, measure
+whether the demand is real. No new data model or search changes — just a lightweight signal.
+
+- [ ] A dismissible "Want lists for other cities? Tell us which" prompt on My List, posting the
+  city name (free text) to a new `city-interest` Strapi collection, with each user counted once.
+  Hide it after they've answered.
+- [ ] Log the same signal when search returns no London results, as a hint that people are
+  looking beyond London. Counting only, no UI.
+- [ ] After ~4–6 weeks, review the responses and decide: stay London-only, add other-city lists
+  as an experiment (possibly a Pro perk), or plan an umbrella rebrand with London as the
+  flagship city.
+
+## Yarn 4 migration — *Tech debt*
+
+Yarn 1 is frozen (security fixes only), and Cloudflare Workers Builds defaults to Yarn 4. Until this
+is done, a Cloudflare build needs `"packageManager": "yarn@1.22.22"` to stay on Yarn 1. Migrate `frontend/` and `backend/` (each has its own `yarn.lock`).
+**Wait until the trial run in croydon-chicken-mile has landed cleanly**, then follow the same steps.
+
+- [ ] Switch to Yarn 4 in one PR: `corepack enable` + `yarn set version stable`; add `.yarnrc.yml` with
+  `nodeLinker: node-modules` (not Plug'n'Play); set `packageManager` to the exact Yarn 4 version; replace
+  glob `resolutions` keys (`**/pkg` → `pkg`); regenerate `yarn.lock`; in CI run `corepack enable`
+  before install and change `--frozen-lockfile` to `--immutable`. The lockfile diff is big but mechanical,
+  so keep everything else out of this PR. Check that install, build, lint and tests pass locally and on the
+  hosting build.
+- [ ] Update docs and scripts for Yarn 4 commands (`yarn upgrade` → `yarn up`, README setup steps).
 
 ---
-*London List — product roadmap, 2 September 2026*
+*London List — product roadmap, updated December 2026*

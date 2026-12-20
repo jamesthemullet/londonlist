@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import PlaceDetailPage, { buildPlaceJsonLd, getServerSideProps } from '../../../../pages/place/[type]/[id]';
+import PlaceDetailPage, { buildBreadcrumbJsonLd, buildPlaceJsonLd, getServerSideProps } from '../../../../pages/place/[type]/[id]';
 
 jest.mock('next/head', () => ({
   __esModule: true,
@@ -57,9 +57,9 @@ const MARKET = {
 const NO_COORDS = {
   osm_id: 'node/123',
   name: 'Mystery Spot',
-  category: null,
-  lat: null,
-  lng: null,
+  category: null as string | null,
+  lat: null as number | null,
+  lng: null as number | null,
 };
 
 describe('PlaceDetailPage', () => {
@@ -127,8 +127,18 @@ describe('PlaceDetailPage', () => {
 });
 
 describe('buildPlaceJsonLd', () => {
-  it('returns a schema.org TouristAttraction', () => {
+  it('uses the category-specific Schema.org type for a known category', () => {
     const ld = buildPlaceJsonLd(MUSEUM, 'https://londonlist.vercel.app') as Record<string, unknown>;
+    expect(ld['@type']).toBe('Museum');
+  });
+
+  it('falls back to TouristAttraction for an unknown category', () => {
+    const ld = buildPlaceJsonLd(MARKET, 'https://londonlist.vercel.app') as Record<string, unknown>;
+    expect(ld['@type']).toBe('TouristAttraction');
+  });
+
+  it('falls back to TouristAttraction when category is null', () => {
+    const ld = buildPlaceJsonLd(NO_COORDS, 'https://londonlist.vercel.app') as Record<string, unknown>;
     expect(ld['@type']).toBe('TouristAttraction');
   });
 
@@ -166,6 +176,41 @@ describe('buildPlaceJsonLd', () => {
       containedInPlace: { '@type': string; name: string };
     };
     expect(ld.containedInPlace.name).toBe('London');
+  });
+});
+
+describe('buildBreadcrumbJsonLd', () => {
+  const SITE = 'https://londonlist.vercel.app';
+
+  it('returns a BreadcrumbList', () => {
+    const ld = buildBreadcrumbJsonLd('British Museum', SITE) as Record<string, unknown>;
+    expect(ld['@type']).toBe('BreadcrumbList');
+  });
+
+  it('has three items', () => {
+    const ld = buildBreadcrumbJsonLd('British Museum', SITE) as { itemListElement: unknown[] };
+    expect(ld.itemListElement).toHaveLength(3);
+  });
+
+  it('first item is Home with the site URL', () => {
+    const ld = buildBreadcrumbJsonLd('British Museum', SITE) as {
+      itemListElement: { position: number; name: string; item?: string }[];
+    };
+    expect(ld.itemListElement[0]).toEqual({ '@type': 'ListItem', position: 1, name: 'Home', item: SITE });
+  });
+
+  it('second item is Explore', () => {
+    const ld = buildBreadcrumbJsonLd('British Museum', SITE) as {
+      itemListElement: { position: number; name: string; item?: string }[];
+    };
+    expect(ld.itemListElement[1]).toEqual({ '@type': 'ListItem', position: 2, name: 'Explore', item: `${SITE}/explore` });
+  });
+
+  it('third item is the place name with no item URL', () => {
+    const ld = buildBreadcrumbJsonLd('British Museum', SITE) as {
+      itemListElement: { position: number; name: string; item?: string }[];
+    };
+    expect(ld.itemListElement[2]).toEqual({ '@type': 'ListItem', position: 3, name: 'British Museum' });
   });
 });
 
@@ -208,7 +253,7 @@ describe('getServerSideProps', () => {
   it('returns notFound when the place is null in the response', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ data: { place: null } }),
+      json: async () => ({ data: { place: null as typeof MUSEUM | null } }),
     });
 
     const result = await getServerSideProps(makeContext('node', '999'));
@@ -269,7 +314,7 @@ describe('getServerSideProps', () => {
       })
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({ data: { relatedPlaces: [] } }),
+        json: async () => ({ data: { relatedPlaces: [] as typeof MUSEUM[] } }),
       });
 
     await getServerSideProps(makeContext('way', '60381740'));

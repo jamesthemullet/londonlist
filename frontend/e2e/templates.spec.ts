@@ -8,6 +8,7 @@ const FIRST_TEMPLATE_ID = 'london-weekend-icons';
 const FIRST_TEMPLATE_NAME = 'London Weekend Icons';
 
 const MOCK_USER = {
+  __typename: 'UsersPermissionsMe',
   id: '1',
   documentId: 'doc_abc123',
   username: 'testuser',
@@ -123,8 +124,8 @@ test.describe('Templates index page', () => {
     await page.route(GRAPHQL_URL, (route, request) =>
       handleGraphql(route, request, {
         __me: MOCK_USER,
-        TemplatesCreateMyList: { createMyList: { documentId: 'new-list-1' } },
-        TemplatesCreateListItem: { createListItem: { documentId: 'new-item-1' } },
+        CopyListHookCreateMyList: { createMyList: { documentId: 'new-list-1' } },
+        CopyListHookCreateListItem: { createListItem: { documentId: 'new-item-1' } },
       }),
     );
     await page.context().addCookies([
@@ -231,8 +232,8 @@ test.describe('Template detail page', () => {
     await page.route(GRAPHQL_URL, (route, request) =>
       handleGraphql(route, request, {
         __me: MOCK_USER,
-        TemplateDetailCreateMyList: { createMyList: { documentId: 'new-list-1' } },
-        TemplateDetailCreateListItem: { createListItem: { documentId: 'new-item-1' } },
+        CopyListHookCreateMyList: { createMyList: { documentId: 'new-list-1' } },
+        CopyListHookCreateListItem: { createListItem: { documentId: 'new-item-1' } },
       }),
     );
     await page.context().addCookies([

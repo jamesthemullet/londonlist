@@ -4,9 +4,10 @@ import styles from './share-buttons.module.css';
 type Props = {
   url: string;
   title: string;
+  showCopyLink?: boolean;
 };
 
-export default function ShareButtons({ url, title }: Props) {
+export default function ShareButtons({ url, title, showCopyLink = true }: Props) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -31,19 +32,21 @@ export default function ShareButtons({ url, title }: Props) {
     <div className={styles.container}>
       <span className={styles.label}>Share this list</span>
       <div className={styles.buttons}>
-        <button
-          type="button"
-          className={styles.button}
-          onClick={handleCopy}
-        >
-          {copied ? 'Copied!' : 'Copy link'}
-        </button>
+        {showCopyLink && (
+          <button
+            type="button"
+            className={styles.button}
+            onClick={handleCopy}
+          >
+            {copied ? 'Copied!' : 'Copy link'}
+          </button>
+        )}
         <a
           href={twitterUrl}
           className={styles.buttonLink}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Share on X (Twitter)"
+          aria-label="Share on X (Twitter) (opens in new tab)"
         >
           Share on X
         </a>
@@ -52,7 +55,7 @@ export default function ShareButtons({ url, title }: Props) {
           className={styles.buttonLink}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Share on WhatsApp"
+          aria-label="Share on WhatsApp (opens in new tab)"
         >
           WhatsApp
         </a>
@@ -61,7 +64,7 @@ export default function ShareButtons({ url, title }: Props) {
           className={styles.buttonLink}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Share on Facebook"
+          aria-label="Share on Facebook (opens in new tab)"
         >
           Facebook
         </a>
@@ -70,7 +73,7 @@ export default function ShareButtons({ url, title }: Props) {
           className={styles.buttonLink}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Share on Pinterest"
+          aria-label="Share on Pinterest (opens in new tab)"
         >
           Pinterest
         </a>

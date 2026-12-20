@@ -53,7 +53,7 @@ beforeEach(() => {
   mockReplace.mockReset();
   mockSetUser.mockReset();
   mockCookieSet.mockReset();
-  mockUseRouter.mockReturnValue({ push: mockPush, replace: mockReplace });
+  mockUseRouter.mockReturnValue({ push: mockPush, replace: mockReplace, query: {} });
   mockUseAppContext.mockReturnValue({ user: null, setUser: mockSetUser, initialized: true });
   mockUseMutation.mockReturnValue([jest.fn(), { loading: false, error: null }]);
 });
@@ -66,6 +66,11 @@ describe('LoginRoute — rendering', () => {
   it('renders the Login form heading', () => {
     render(<LoginRoute />);
     expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
+  });
+
+  it('renders the Login heading as an h1', () => {
+    render(<LoginRoute />);
+    expect(screen.getByRole('heading', { name: 'Login', level: 1 })).toBeInTheDocument();
   });
 
   it('renders the email field', () => {
@@ -140,6 +145,24 @@ describe('LoginRoute — successful login', () => {
     });
   });
 
+  it('does not call setUser or redirect when the mutation resolves without a user', async () => {
+    const mockLogin = jest.fn().mockResolvedValue({ data: undefined });
+    mockUseMutation.mockReturnValue([mockLogin, { loading: false, error: null }]);
+
+    render(<LoginRoute />);
+
+    await userEvent.type(screen.getByLabelText('Email'), 'alice@test.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'password123');
+    await userEvent.click(screen.getByRole('button', { name: 'Login' }));
+
+    await waitFor(() => {
+      expect(mockLogin).toHaveBeenCalled();
+    });
+    expect(mockSetUser).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockCookieSet).not.toHaveBeenCalled();
+  });
+
   it('stores the JWT in a cookie after a successful login', async () => {
     const fakeUser = { id: '1', documentId: 'doc-1', username: 'alice', email: 'alice@test.com' };
     const mockLogin = jest.fn().mockResolvedValue({
@@ -172,6 +195,19 @@ describe('LoginRoute — already logged-in redirect', () => {
     });
   });
 
+  it('redirects to ?next= path when user is already logged in', async () => {
+    mockUseRouter.mockReturnValue({ push: mockPush, replace: mockReplace, query: { next: '/account' } });
+    mockUseAppContext.mockReturnValue({
+      user: { id: '1', username: 'alice' },
+      initialized: true,
+      setUser: mockSetUser,
+    });
+    render(<LoginRoute />);
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith('/account');
+    });
+  });
+
   it('does not redirect when initialized is false', () => {
     mockUseAppContext.mockReturnValue({
       user: { id: '1', username: 'alice' },
@@ -185,5 +221,64 @@ describe('LoginRoute — already logged-in redirect', () => {
   it('does not redirect when user is null', () => {
     render(<LoginRoute />);
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+});
+
+describe('LoginRoute — ?next= redirect after login', () => {
+  it('redirects to ?next= path after successful login', async () => {
+    mockUseRouter.mockReturnValue({ push: mockPush, replace: mockReplace, query: { next: '/account' } });
+    const fakeUser = { id: '1', documentId: 'doc-1', username: 'alice', email: 'alice@test.com' };
+    const mockLogin = jest.fn().mockResolvedValue({
+      data: { login: { jwt: 'test-jwt', user: fakeUser } },
+    });
+    mockUseMutation.mockReturnValue([mockLogin, { loading: false, error: null }]);
+
+    render(<LoginRoute />);
+
+    await userEvent.type(screen.getByLabelText('Email'), 'alice@test.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'password123');
+    await userEvent.click(screen.getByRole('button', { name: 'Login' }));
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith('/account');
+    });
+  });
+
+  it('falls back to /my-list when ?next= is an absolute URL', async () => {
+    mockUseRouter.mockReturnValue({ push: mockPush, replace: mockReplace, query: { next: 'https://evil.com' } });
+    const fakeUser = { id: '1', documentId: 'doc-1', username: 'alice', email: 'alice@test.com' };
+    const mockLogin = jest.fn().mockResolvedValue({
+      data: { login: { jwt: 'test-jwt', user: fakeUser } },
+    });
+    mockUseMutation.mockReturnValue([mockLogin, { loading: false, error: null }]);
+
+    render(<LoginRoute />);
+
+    await userEvent.type(screen.getByLabelText('Email'), 'alice@test.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'password123');
+    await userEvent.click(screen.getByRole('button', { name: 'Login' }));
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith('/my-list');
+    });
+  });
+
+  it('falls back to /my-list when ?next= starts with //', async () => {
+    mockUseRouter.mockReturnValue({ push: mockPush, replace: mockReplace, query: { next: '//evil.com' } });
+    const fakeUser = { id: '1', documentId: 'doc-1', username: 'alice', email: 'alice@test.com' };
+    const mockLogin = jest.fn().mockResolvedValue({
+      data: { login: { jwt: 'test-jwt', user: fakeUser } },
+    });
+    mockUseMutation.mockReturnValue([mockLogin, { loading: false, error: null }]);
+
+    render(<LoginRoute />);
+
+    await userEvent.type(screen.getByLabelText('Email'), 'alice@test.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'password123');
+    await userEvent.click(screen.getByRole('button', { name: 'Login' }));
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith('/my-list');
+    });
   });
 });
