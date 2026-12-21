@@ -52,7 +52,7 @@ it needs no consent banner.
 
 - [ ] **(human: routines skip this)** Create a Cloudflare Web Analytics site for londonlist and set
   its beacon token as `NEXT_PUBLIC_CF_BEACON_TOKEN` in production.
-- [ ] Load the Cloudflare beacon script in `frontend/pages/_document.tsx` when
+- [x] Load the Cloudflare beacon script in `frontend/pages/_document.tsx` when
   `NEXT_PUBLIC_CF_BEACON_TOKEN` is set, and render nothing when it isn't.
 
 ### Discovery & SEO — *Acquisition*
