@@ -42,8 +42,8 @@ accounts are registered. See GitHub issue #239 (`needs-human`).
   ticket bookings from the "Find tours & tickets" links.
 
 ### Upgrade conversion — *Monetisation*
-- [ ] Near-limit upgrade nudge when a free user approaches the place or list limit.
-- [ ] Annual plan option on the pricing page alongside the monthly plan.
+- [x] Near-limit upgrade nudge when a free user approaches the place or list limit.
+- [x] Annual plan option on the pricing page alongside the monthly plan.
 
 ### Analytics — *all jobs*
 There are no analytics on the site yet, so there's no way to tell whether Pro upgrades, list
@@ -56,19 +56,19 @@ it needs no consent banner.
   `NEXT_PUBLIC_CF_BEACON_TOKEN` is set, and render nothing when it isn't.
 
 ### Discovery & SEO — *Acquisition*
-- [ ] Schema.org `BreadcrumbList` on place and area pages.
+- [x] Schema.org `BreadcrumbList` on place and area pages.
 - [ ] `hreflang` / language meta once internationalisation is considered.
-- [ ] Proper HTTP 404 for every unknown slug (currently some pages soft-404 with 200).
+- [x] Proper HTTP 404 for every unknown slug (currently some pages soft-404 with 200).
 
 ### Gauge demand for other cities — *Acquisition, Retention*
 Early users want to share lists for places they've been on holiday (Tokyo, Paris…), but the app,
 search and brand are London-only. Before committing to a multi-city build or a rebrand, measure
 whether the demand is real. No new data model or search changes — just a lightweight signal.
 
-- [ ] A dismissible "Want lists for other cities? Tell us which" prompt on My List, posting the
+- [x] A dismissible "Want lists for other cities? Tell us which" prompt on My List, posting the
   city name (free text) to a new `city-interest` Strapi collection, with each user counted once.
   Hide it after they've answered.
-- [ ] Log the same signal when search returns no London results, as a hint that people are
+- [x] Log the same signal when search returns no London results, as a hint that people are
   looking beyond London. Counting only, no UI.
 - [ ] After ~4–6 weeks, review the responses and decide: stay London-only, add other-city lists
   as an experiment (possibly a Pro perk), or plan an umbrella rebrand with London as the
