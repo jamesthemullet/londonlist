@@ -23,14 +23,14 @@ jobs:
         with:
           node-version: 24.x
       - run: yarn install
-      - name: Install ChromeDriver matching system Chrome 🌐
-        run: |
-          CHROME_FULL_VERSION=$(google-chrome --version | sed 's/Google Chrome //' | xargs)
-          echo "System Chrome version: $CHROME_FULL_VERSION"
-          wget -q "https://storage.googleapis.com/chrome-for-testing-public/${CHROME_FULL_VERSION}/linux64/chromedriver-linux64.zip" -O /tmp/chromedriver.zip
-          unzip -q /tmp/chromedriver.zip -d /tmp/
-          chmod +x /tmp/chromedriver-linux64/chromedriver
-          echo "CHROMEDRIVER_PATH=/tmp/chromedriver-linux64/chromedriver" >> $GITHUB_ENV
+      # Installs Chrome and its matching ChromeDriver together. The runner's own Chrome can be a
+      # build that has no ChromeDriver download, which used to fail this job before axe ran.
+      - name: Set up Chrome and ChromeDriver 🌐
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+          install-chromedriver: true
       # Scan a production build: dev mode injects Next's dev overlay into the
       # page, which axe flags, and is prone to dev-only bundler bugs.
       - run: yarn build
@@ -38,4 +38,8 @@ jobs:
       - name: Run axe
         run: |
           yarn add @axe-core/cli
-          npx axe --chromedriver-path "$CHROMEDRIVER_PATH" http://localhost:3000/ --load-delay=1500 --exit
+          npx axe http://localhost:3000/ \
+            --chrome-path "${{ steps.setup-chrome.outputs.chrome-path }}" \
+            --chromedriver-path "${{ steps.setup-chrome.outputs.chromedriver-path }}" \
+            --chrome-options="no-sandbox,disable-dev-shm-usage" \
+            --load-delay=1500 --exit
