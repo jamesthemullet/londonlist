@@ -62,6 +62,47 @@ export function buildPricingJsonLd(siteUrl: string, freeListLimit = 3): object {
   };
 }
 
+export function buildPricingFaqItems(freeListLimit: number) {
+  return [
+    {
+      question: 'How does the 14-day free trial work?',
+      answer:
+        'Click "Start 14-day free trial" and you will get full Pro access immediately — no charge today. Your card is only billed after the 14 days are up. Cancel before the trial ends and you will never be charged.',
+    },
+    {
+      question: 'Can I try London List for free?',
+      answer: `Yes — the Free plan is unlimited in time. Create up to ${freeListLimit} lists, track your London adventures, and share them with friends at no cost.`,
+    },
+    {
+      question: 'Can I cancel anytime?',
+      answer:
+        'Yes — there is no lock-in. If you cancel, you will keep Pro access until the end of your current billing period.',
+    },
+    {
+      question: 'What counts as a list?',
+      answer:
+        'Each named collection of places is one list — for example "Weekend Museums" or "Hidden Pubs". You can add as many places as you like to each list.',
+    },
+    {
+      question: 'What is the difference between monthly and annual billing?',
+      answer:
+        'Monthly billing is charged at £3.99/month. Annual billing is charged as a single payment of £39.99/year — equivalent to £3.33/month, saving you the cost of 2 months compared to paying monthly.',
+    },
+  ];
+}
+
+export function buildPricingFaqJsonLd(items: { question: string; answer: string }[]): object {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: { '@type': 'Answer', text: item.answer },
+    })),
+  };
+}
+
 export default function PricingPage() {
   const { user, setUser } = useAppContext();
   const { freeListLimit } = usePlanLimits();
@@ -73,6 +114,7 @@ export default function PricingPage() {
     'Monthly explorer streak',
     'Share your list with friends',
   ];
+  const faqItems = buildPricingFaqItems(freeListLimit);
   const router = useRouter();
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>('monthly');
   const [isRedirecting, setIsRedirecting] = useState(false);
@@ -184,6 +226,8 @@ export default function PricingPage() {
         <meta name="twitter:image" key="twitter:image" content={OG_IMAGE} />
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS */}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(buildPricingJsonLd(SITE_URL, freeListLimit)) }} />
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data; safeJsonLd escapes </script> to prevent XSS */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(buildPricingFaqJsonLd(faqItems)) }} />
       </Head>
       <div className={styles.main}>
         <div className={styles.hero}>
@@ -326,44 +370,12 @@ export default function PricingPage() {
         <div className={styles.faq}>
           <h2 className={styles.faqHeading}>Common questions</h2>
           <dl className={styles.faqList}>
-            <div className={styles.faqItem}>
-              <dt className={styles.faqQuestion}>How does the 14-day free trial work?</dt>
-              <dd className={styles.faqAnswer}>
-                Click &ldquo;Start 14-day free trial&rdquo; and you will get full Pro access
-                immediately — no charge today. Your card is only billed after the 14 days are up.
-                Cancel before the trial ends and you will never be charged.
-              </dd>
-            </div>
-            <div className={styles.faqItem}>
-              <dt className={styles.faqQuestion}>Can I try London List for free?</dt>
-              <dd className={styles.faqAnswer}>
-                Yes — the Free plan is unlimited in time. Create up to {freeListLimit} lists,
-                track your London adventures, and share them with friends at no cost.
-              </dd>
-            </div>
-            <div className={styles.faqItem}>
-              <dt className={styles.faqQuestion}>Can I cancel anytime?</dt>
-              <dd className={styles.faqAnswer}>
-                Yes — there is no lock-in. If you cancel, you will keep Pro
-                access until the end of your current billing period.
-              </dd>
-            </div>
-            <div className={styles.faqItem}>
-              <dt className={styles.faqQuestion}>What counts as a list?</dt>
-              <dd className={styles.faqAnswer}>
-                Each named collection of places is one list — for example
-                &ldquo;Weekend Museums&rdquo; or &ldquo;Hidden Pubs&rdquo;. You can add as many places
-                as you like to each list.
-              </dd>
-            </div>
-            <div className={styles.faqItem}>
-              <dt className={styles.faqQuestion}>What is the difference between monthly and annual billing?</dt>
-              <dd className={styles.faqAnswer}>
-                Monthly billing is charged at £3.99/month. Annual billing is charged as a
-                single payment of £39.99/year — equivalent to £3.33/month, saving you the
-                cost of 2 months compared to paying monthly.
-              </dd>
-            </div>
+            {faqItems.map((item) => (
+              <div key={item.question} className={styles.faqItem}>
+                <dt className={styles.faqQuestion}>{item.question}</dt>
+                <dd className={styles.faqAnswer}>{item.answer}</dd>
+              </div>
+            ))}
           </dl>
         </div>
       </div>

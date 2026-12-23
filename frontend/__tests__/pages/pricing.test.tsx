@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import PricingPage, { buildPricingJsonLd } from '../../pages/pricing';
+import PricingPage, { buildPricingFaqItems, buildPricingFaqJsonLd, buildPricingJsonLd } from '../../pages/pricing';
 
 jest.mock('../../context/AppContext', () => ({
   useAppContext: jest.fn(),
@@ -510,5 +510,23 @@ describe('PricingPage — FAQ', () => {
     expect(
       screen.getByText(/what is the difference between monthly and annual billing/i),
     ).toBeInTheDocument();
+  });
+});
+
+describe('buildPricingFaqJsonLd', () => {
+  it('builds a FAQPage with one Question per FAQ item', () => {
+    const items = buildPricingFaqItems(3);
+    const ld = buildPricingFaqJsonLd(items) as Record<string, unknown>;
+    const entities = ld.mainEntity as Record<string, unknown>[];
+    expect(ld['@type']).toBe('FAQPage');
+    expect(entities).toHaveLength(items.length);
+    expect(entities[0]['@type']).toBe('Question');
+    expect(entities[0].name).toBe(items[0].question);
+    expect((entities[0].acceptedAnswer as Record<string, unknown>).text).toBe(items[0].answer);
+  });
+
+  it('uses the free list limit in the free-plan answer', () => {
+    const items = buildPricingFaqItems(5);
+    expect(items.find((i) => i.question.includes('for free'))?.answer).toContain('up to 5 lists');
   });
 });
