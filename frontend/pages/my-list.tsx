@@ -3,10 +3,12 @@ import { useMutation, useQuery } from '@apollo/client/react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import ListVisibilityToggle from '../components/list-visibility-toggle/list-visibility-toggle';
+import DeleteListControl from '../components/delete-list-control/delete-list-control';
+import ListHeaderControls from '../components/list-header-controls/list-header-controls';
+import ListSharePanel from '../components/list-share-panel/list-share-panel';
 import MyList from '../components/my-list/my-list';
+import MyListTabs from '../components/my-list-tabs/my-list-tabs';
 import PlaceSearch from '../components/search/place-search';
-import ShareButtons from '../components/share-buttons/share-buttons';
 import UpgradeModal from '../components/upgrade-modal/upgrade-modal';
 import CityInterestPrompt from '../components/city-interest-prompt/city-interest-prompt';
 import WelcomeChecklist from '../components/welcome-checklist/welcome-checklist';
@@ -401,205 +403,52 @@ export default function MyListPage() {
   const usagePips = Array.from({ length: freeListLimit }, (_, i) => i < lists.length);
 
   const listHeader = activeList && (
-    <div className={styles.listHeader}>
-      <div className={styles.listHeaderRow}>
-        <div className={styles.listTitleBlock}>
-          {isRenaming ? (
-            <form
-              className={styles.inlineForm}
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSaveRename();
-              }}
-              aria-label={`Rename list "${activeList.name}"`}
-            >
-              <label htmlFor="rename-list" className={styles.srOnly}>
-                New name for &quot;{activeList.name}&quot;
-              </label>
-              <input
-                id="rename-list"
-                ref={renameInputRef}
-                type="text"
-                value={renameValue}
-                onChange={(e) => setRenameValue(e.target.value)}
-                className={styles.renameInput}
-                maxLength={80}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') handleCancelRename();
-                }}
-              />
-              <div className={styles.buttonGroup}>
-                <button
-                  type="submit"
-                  className={styles.buttonPrimary}
-                  disabled={!renameValue.trim()}
-                >
-                  Save
-                </button>
-                <button type="button" className={styles.button} onClick={handleCancelRename}>
-                  Cancel
-                </button>
-              </div>
-            </form>
-          ) : (
-            <h2 className={styles.listName}>{activeList.name}</h2>
-          )}
-
-          {isEditingDescription ? (
-            <form
-              className={styles.descriptionForm}
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSaveDescription();
-              }}
-              aria-label="Edit list description"
-            >
-              <label htmlFor="list-description" className={styles.descriptionLabel}>
-                Description{' '}
-                <span className={styles.descriptionHint}>
-                  ({300 - descriptionValue.length} characters remaining)
-                </span>
-              </label>
-              <textarea
-                id="list-description"
-                value={descriptionValue}
-                onChange={(e) => setDescriptionValue(e.target.value)}
-                className={styles.descriptionTextarea}
-                placeholder="Tell visitors what this list is about…"
-                maxLength={300}
-                rows={3}
-              />
-              <div className={styles.buttonGroup}>
-                <button type="submit" className={styles.buttonPrimary}>
-                  Save description
-                </button>
-                <button type="button" className={styles.button} onClick={handleCancelDescription}>
-                  Cancel
-                </button>
-              </div>
-            </form>
-          ) : activeList.description ? (
-            <p className={styles.description}>{activeList.description}</p>
-          ) : (
-            <p className={styles.descriptionEmpty}>No description yet.</p>
-          )}
-        </div>
-
-        {!isRenaming && !isEditingDescription && (
-          <div className={styles.buttonGroup}>
-            <button type="button" className={styles.button} onClick={handleOpenRename}>
-              Rename
-            </button>
-            <button type="button" className={styles.button} onClick={handleOpenDescription}>
-              {activeList.description ? 'Edit description' : 'Add description'}
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+    <ListHeaderControls
+      listName={activeList.name}
+      description={activeList.description}
+      isRenaming={isRenaming}
+      renameValue={renameValue}
+      onChangeRenameValue={setRenameValue}
+      onSaveRename={handleSaveRename}
+      onCancelRename={handleCancelRename}
+      onOpenRename={handleOpenRename}
+      renameInputRef={renameInputRef}
+      isEditingDescription={isEditingDescription}
+      descriptionValue={descriptionValue}
+      onChangeDescriptionValue={setDescriptionValue}
+      onSaveDescription={handleSaveDescription}
+      onCancelDescription={handleCancelDescription}
+      onOpenDescription={handleOpenDescription}
+    />
   );
 
   const listSettings = activeList && (
     <>
-      <section className={styles.panel} aria-labelledby="visibility-heading">
-        <h3 id="visibility-heading" className={styles.panelHeading}>
-          Visibility
-        </h3>
-        <ListVisibilityToggle
-          isPublic={activeList.isPublic}
-          onToggle={handleToggleVisibility}
-          listName={activeList.name}
-        />
-        {activeList.isPublic ? (
-          <>
-            <div className={styles.shareRow}>
-              <input
-                className={styles.shareUrl}
-                readOnly
-                value={buildListUrl(user.username, activeList.documentId, typeof window !== 'undefined' ? window.location.origin : '')}
-                aria-label="Public list URL"
-                onFocus={(e) => e.currentTarget.select()}
-              />
-              <button
-                type="button"
-                className={styles.copyButton}
-                onClick={handleCopyLink}
-                aria-label={copied ? 'Link copied' : 'Copy link to clipboard'}
-              >
-                {copied ? 'Copied!' : 'Copy link'}
-              </button>
-            </div>
-            <div className={styles.shareButtons}>
-              <ShareButtons
-                url={publicListUrl}
-                title={`${activeList.name} — ${user.username}'s London List`}
-                showCopyLink={false}
-              />
-            </div>
-            {isPro ? (
-              <p className={styles.panelText}>
-                <span className={styles.viewCountNumber}>{activeList.viewCount ?? 0}</span>{' '}
-                {activeList.viewCount === 1 ? 'view' : 'views'}
-                {(activeList.copyCount ?? 0) > 0 && (
-                  <>
-                    {' · '}
-                    <span className={styles.viewCountNumber}>{activeList.copyCount}</span>{' '}
-                    {activeList.copyCount === 1 ? 'copy' : 'copies'}
-                  </>
-                )}
-              </p>
-            ) : (
-              <>
-                {(activeList.copyCount ?? 0) > 0 && (
-                  <p className={styles.panelText}>
-                    <span className={styles.viewCountNumber}>{activeList.copyCount}</span>{' '}
-                    {activeList.copyCount === 1 ? 'person copied' : 'people copied'} this list.
-                  </p>
-                )}
-                <p className={styles.panelText}>
-                  <Link href="/pricing" className={styles.inlineLink}>
-                    Upgrade to Pro
-                  </Link>{' '}
-                  to see how many times your list has been viewed.
-                </p>
-              </>
-            )}
-          </>
-        ) : (
-          <p className={styles.panelText}>
-            Only you can see this list. Make this list public to share it with others.
-          </p>
+      <ListSharePanel
+        listName={activeList.name}
+        isPublic={activeList.isPublic}
+        onToggleVisibility={handleToggleVisibility}
+        shareUrl={buildListUrl(
+          user.username,
+          activeList.documentId,
+          typeof window !== 'undefined' ? window.location.origin : '',
         )}
-      </section>
-
-      <div className={styles.dangerZone}>
-        {isConfirmingDelete ? (
-          <div
-            className={styles.deleteConfirm}
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-confirm-heading"
-          >
-            <p id="delete-confirm-heading" className={styles.deleteConfirmText}>
-              Delete &quot;{activeList.name}&quot;? This cannot be undone.
-            </p>
-            <div className={styles.buttonGroup}>
-              <button type="button" className={styles.buttonPrimary} onClick={handleConfirmDelete}>
-                Yes, delete
-              </button>
-              <button type="button" className={styles.button} onClick={handleCancelDelete}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        ) : (
-          lists.length > 1 && (
-            <button type="button" className={styles.deleteLink} onClick={handleOpenDeleteConfirm}>
-              Delete this list
-            </button>
-          )
-        )}
-      </div>
+        publicListUrl={publicListUrl}
+        username={user.username}
+        copied={copied}
+        onCopyLink={handleCopyLink}
+        isPro={isPro}
+        viewCount={activeList.viewCount ?? 0}
+        copyCount={activeList.copyCount ?? 0}
+      />
+      <DeleteListControl
+        listName={activeList.name}
+        canDelete={lists.length > 1}
+        isConfirming={isConfirmingDelete}
+        onOpenConfirm={handleOpenDeleteConfirm}
+        onConfirmDelete={handleConfirmDelete}
+        onCancelDelete={handleCancelDelete}
+      />
     </>
   );
 
@@ -652,79 +501,24 @@ export default function MyListPage() {
           </div>
         )}
 
-        <div className={styles.tabs} role="tablist" aria-label="Your lists">
-          {lists.map((list) => (
-            <button
-              key={list.documentId}
-              id={`tab-${list.documentId}`}
-              type="button"
-              role="tab"
-              aria-selected={list.documentId === resolvedActiveListId}
-              className={list.documentId === resolvedActiveListId ? styles.tabActive : styles.tab}
-              onClick={() => {
-                setActiveListId(list.documentId);
-                setIsRenaming(false);
-                setIsEditingDescription(false);
-                setIsConfirmingDelete(false);
-              }}
-            >
-              {list.name}
-              <span className={styles.tabCount} aria-hidden="true">
-                {list.itemCount ?? 0}
-              </span>
-            </button>
-          ))}
-          {isCreatingNew ? (
-            <form
-              className={styles.newListForm}
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleCreateNewList();
-              }}
-              aria-label="Create new list"
-            >
-              <label htmlFor="new-list-name" className={styles.srOnly}>
-                New list name
-              </label>
-              <input
-                id="new-list-name"
-                ref={newListInputRef}
-                type="text"
-                value={newListName}
-                onChange={(e) => setNewListName(e.target.value)}
-                className={styles.newListInput}
-                placeholder="List name"
-                maxLength={80}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') handleCancelNewList();
-                }}
-              />
-              <button
-                type="submit"
-                className={styles.buttonPrimary}
-                disabled={!newListName.trim()}
-              >
-                Create
-              </button>
-              <button type="button" className={styles.button} onClick={handleCancelNewList}>
-                Cancel
-              </button>
-            </form>
-          ) : isAtListLimit ? (
-            <button
-              type="button"
-              className={styles.tabNew}
-              onClick={handleOpenNewList}
-              aria-label="Upgrade to Pro to create more lists"
-            >
-              + New list (Pro)
-            </button>
-          ) : (
-            <button type="button" className={styles.tabNew} onClick={handleOpenNewList}>
-              + New list
-            </button>
-          )}
-        </div>
+        <MyListTabs
+          lists={lists}
+          activeListId={resolvedActiveListId}
+          onSelectList={(documentId) => {
+            setActiveListId(documentId);
+            setIsRenaming(false);
+            setIsEditingDescription(false);
+            setIsConfirmingDelete(false);
+          }}
+          isCreatingNew={isCreatingNew}
+          newListName={newListName}
+          onChangeNewListName={setNewListName}
+          onSubmitNewList={handleCreateNewList}
+          onCancelNewList={handleCancelNewList}
+          newListInputRef={newListInputRef}
+          isAtListLimit={isAtListLimit}
+          onOpenNewList={handleOpenNewList}
+        />
 
         {createListError && (
           <p className={styles.createListError} role="alert">
