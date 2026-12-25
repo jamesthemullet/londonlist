@@ -345,6 +345,22 @@ describe('CopyButton — logged-in user', () => {
 });
 
 describe('TemplateDetailPage — upgrade modal', () => {
+  it('shows upgrade modal when the bottom copy button hits the limit', async () => {
+    const createMyListFn = jest.fn().mockResolvedValue({
+      data: null,
+      error: new CombinedGraphQLErrors({
+        errors: [{ message: 'Failed', extensions: { code: 'FREE_LIST_LIMIT_REACHED' } }],
+      }),
+    });
+    setupMocks({ user: { username: 'alice', isPro: false }, createMyListFn });
+
+    render(<TemplateDetailPage template={SAMPLE_TEMPLATE} relatedTemplates={[]} />);
+    const copyButtons = screen.getAllByRole('button', { name: /\+ copy this list/i });
+    fireEvent.click(copyButtons[copyButtons.length - 1]);
+
+    expect(await screen.findByTestId('upgrade-modal')).toBeInTheDocument();
+  });
+
   it('shows upgrade modal when FREE_LIST_LIMIT_REACHED error is returned', async () => {
     const createMyListFn = jest.fn().mockResolvedValue({
       data: null,

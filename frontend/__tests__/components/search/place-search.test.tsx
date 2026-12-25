@@ -135,8 +135,62 @@ describe('PlaceSearch — onLimitReached callback', () => {
       />
     );
 
-    // No search input interaction needed — we test the mutation error handler directly
-    // by asserting the callback wires up; the mutation itself is unit-tested via handleAdd
+    const user = userEvent.setup();
+    const originalFetch = global.fetch;
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        features: [
+          {
+            properties: { name: 'Tate Modern', osm_id: 1, osm_type: 'W', osm_key: 'tourism', osm_value: 'museum' },
+            geometry: { coordinates: [-0.09, 51.5] },
+          },
+        ],
+      }),
+    }) as jest.Mock;
+
+    try {
+      await user.type(screen.getByRole('textbox'), 'tate');
+      await user.click(await screen.findByRole('button', { name: /add tate modern to list/i }));
+      expect(onLimitReached).toHaveBeenCalledTimes(1);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+});
+
+describe('PlaceSearch — limit reached without a callback', () => {
+  it('does not throw when onLimitReached is omitted', async () => {
+    const user = userEvent.setup();
+    setupMutation(
+      jest.fn().mockResolvedValue({
+        data: null,
+        error: new CombinedGraphQLErrors({
+          errors: [{ message: 'Failed', extensions: { code: 'FREE_ITEM_LIMIT_REACHED' } }],
+        }),
+      })
+    );
+    const originalFetch = global.fetch;
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        features: [
+          {
+            properties: { name: 'Tate Modern', osm_id: 1, osm_type: 'W', osm_key: 'tourism' },
+            geometry: { coordinates: [-0.09, 51.5] },
+          },
+        ],
+      }),
+    }) as jest.Mock;
+
+    try {
+      render(<PlaceSearch listId="list-1" itemCount={19} isPro={false} freeItemLimit={20} />);
+      await user.type(screen.getByRole('textbox'), 'tate');
+      await user.click(await screen.findByRole('button', { name: /add tate modern to list/i }));
+      expect(screen.queryByText(/could not add/i)).not.toBeInTheDocument();
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 });
 
