@@ -1,4 +1,4 @@
-import { buildCsvContent, sanitiseFilename } from '../../lib/export-csv';
+import { buildCsvContent, downloadCsv, sanitiseFilename } from '../../lib/export-csv';
 
 describe('buildCsvContent', () => {
   it('returns header row when items is empty', () => {
@@ -75,5 +75,22 @@ describe('sanitiseFilename', () => {
 
   it('falls back to "list" for a string of only special chars', () => {
     expect(sanitiseFilename('---')).toBe('list');
+  });
+});
+
+describe('downloadCsv', () => {
+  it('creates a temporary link, clicks it and cleans up', () => {
+    const createObjectURL = jest.fn().mockReturnValue('blob:test');
+    const revokeObjectURL = jest.fn();
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
+    const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    downloadCsv('my-list.csv', 'a,b');
+
+    expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:test');
+    expect(document.querySelector('a[download]')).toBeNull();
+    click.mockRestore();
   });
 });
