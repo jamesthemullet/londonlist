@@ -141,6 +141,7 @@ describe('PricingPage — features', () => {
     render(<PricingPage />);
     expect(screen.getByText('Unlimited lists')).toBeInTheDocument();
     expect(screen.getByText('View counts on each public list')).toBeInTheDocument();
+    expect(screen.getByText('Export any list to CSV')).toBeInTheDocument();
   });
 });
 

@@ -16,6 +16,7 @@ const PRO_FEATURES = [
   'Unlimited lists',
   'View counts on each public list',
   'Aggregate view analytics across all lists',
+  'Export any list to CSV',
   'Early access to new features',
   'Priority support',
 ];
