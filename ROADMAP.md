@@ -41,6 +41,26 @@ accounts are registered. See GitHub issue #239 (`needs-human`).
   `NEXT_PUBLIC_VIATOR_PARTNER_ID` in production once approved. About 8% commission on tour and
   ticket bookings from the "Find tours & tickets" links.
 
+### Working account emails — *Retention, Reliability*
+Strapi can't send email: a test from its admin panel failed on 29 December 2026, and no email
+provider is configured, so "Forgot Password?" emails can't be delivered either. Send through
+Resend's web API, as pubdbapi does. **Keep email confirmation off until the last step**, or new
+users won't be able to log in.
+
+- [ ] **(human: routines skip this)** In Resend, pick a verified domain to send from and create an
+  API key. In Render, set `RESEND_API_KEY` and `EMAIL_FROM` on the backend.
+- [ ] Add a small local Strapi email provider that calls Resend's web API, set up in
+  `backend/config/env/production/plugins.js` from `RESEND_API_KEY` and `EMAIL_FROM`, with tests.
+- [ ] **(human: routines skip this)** Once that's deployed, send a test email from Strapi admin
+  (Settings → Email Plugin → Configuration). Under Users & Permissions, set the sender address in
+  both Email templates, and set the reset password page in Advanced settings to the live
+  `/reset-password` URL. Then reset a password on the site from start to finish.
+- [ ] Sign-up copes with email confirmation: `frontend/pages/register.tsx` expects a login token
+  straight away, but there won't be one until the user confirms. Show "Check your email to confirm
+  your account" instead, with tests.
+- [ ] **(human: routines skip this)** Turn on email confirmation in Strapi's Advanced settings, set
+  its redirect to the live `/login` page, and test with a new account.
+
 ### Upgrade conversion — *Monetisation*
 - [x] Near-limit upgrade nudge when a free user approaches the place or list limit.
 - [x] Annual plan option on the pricing page alongside the monthly plan.
