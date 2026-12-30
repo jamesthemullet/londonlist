@@ -266,7 +266,7 @@ audit adds new findings to the bottom of each section and leaves checked items a
 - [x] Follow-up: enable `noImplicitAny` in `frontend/tsconfig.json` and fix the fallout (found: 2026-10-24)
 - [x] `frontend/pages/index.tsx:78` silently swallows an error with `.catch(() => {})` — log or surface it (found: 2026-10-24)
 - [x] `build…JsonLd() && <script …>` guard builds the JSON-LD object twice and is always truthy (`frontend/pages/index.tsx:106-108`, `pages/profile/[username].tsx:97-99`) — compute once (can ride along with the `<JsonLd>` XSS fix) (found: 2026-10-24)
-- [ ] `backend/src/index.ts` is 577 lines of inline GraphQL extension (resolvers, helpers, bootstrap) — split resolvers into `backend/src/graphql/*.ts` modules (prerequisite for the resolver unit tests under Test coverage) (found: 2026-10-24)
+- [x] `backend/src/index.ts` is 577 lines of inline GraphQL extension (resolvers, helpers, bootstrap) — split resolvers into `backend/src/graphql/*.ts` modules (prerequisite for the resolver unit tests under Test coverage) (found: 2026-10-24)
 - [ ] CI runs only knip and tests for the backend (`.github/workflows/ci.yml`) — add a `yarn lint` and `tsc --noEmit` job (found: 2026-12-29)
 - [ ] Account deletion leaves the user's unassigned items and `city-interest` row behind (`backend/src/api/account/controllers/account.ts:28-37` only deletes items belonging to a list) — delete both by user (found: 2026-12-29)
 - [ ] `viewCount` (`backend/src/api/list/controllers/list.ts:119-124`) and `copyCount` (`backend/src/index.ts:510-513`) are read-then-write, so concurrent requests lose counts — use an atomic increment (found: 2026-12-29)
