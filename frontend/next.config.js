@@ -1,10 +1,16 @@
 /** @type {import('next').NextConfig} */
 const isDev = process.env.NODE_ENV !== 'production';
 
-const scriptSrcParts = ["'self'", ...(isDev ? ["'unsafe-eval'"] : []), "'unsafe-inline'"];
+const scriptSrcParts = [
+  "'self'",
+  ...(isDev ? ["'unsafe-eval'"] : []),
+  "'unsafe-inline'",
+  'https://static.cloudflareinsights.com',
+];
 const connectSrcParts = [
   "'self'",
   'https://photon.komoot.io',
+  'https://cloudflareinsights.com',
   process.env.STRAPI_URL || 'http://127.0.0.1:1337',
   ...(isDev ? ['http://localhost:1337'] : []),
 ];
