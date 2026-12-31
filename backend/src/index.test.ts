@@ -37,6 +37,7 @@ type Resolve = (parent: unknown, args: unknown, context: unknown) => Promise<unk
 
 type ResolverMap = {
   Query: {
+    myLists: { resolve: Resolve };
     listItems: { resolve: Resolve };
     place: { resolve: Resolve };
     placesByArea: { resolve: Resolve };
@@ -173,6 +174,36 @@ describe('GraphQL resolvers — ownership checks', () => {
       );
 
       expect(result).toBe(listItems);
+    });
+
+    it('scopes to the calling user and sorts by createdAt:desc when no list filter is given', async () => {
+      const items = [{ documentId: 'item-1' }];
+      const listItemDocuments = { findMany: jest.fn().mockResolvedValue(items) };
+      const resolvers = getResolvers({
+        documents: jest.fn((uid: string) => (uid === 'api::list-item.list-item' ? listItemDocuments : {})),
+      });
+
+      const result = await resolvers.Query.listItems.resolve(null, {}, context);
+
+      expect(listItemDocuments.findMany).toHaveBeenCalledWith({
+        filters: { user: { id: { $eq: 1 } } },
+        sort: 'createdAt:desc',
+      });
+      expect(result).toBe(items);
+    });
+
+    it('uses the given sort when no list filter is given', async () => {
+      const listItemDocuments = { findMany: jest.fn().mockResolvedValue([]) };
+      const resolvers = getResolvers({
+        documents: jest.fn((uid: string) => (uid === 'api::list-item.list-item' ? listItemDocuments : {})),
+      });
+
+      await resolvers.Query.listItems.resolve(null, { sort: 'name:asc' }, context);
+
+      expect(listItemDocuments.findMany).toHaveBeenCalledWith({
+        filters: { user: { id: { $eq: 1 } } },
+        sort: 'name:asc',
+      });
     });
   });
 
@@ -676,6 +707,60 @@ describe('GraphQL resolvers — ownership checks', () => {
         }),
       );
     });
+  });
+});
+
+describe('myLists', () => {
+  const context = { state: { user: { id: 1 } } };
+
+  it('scopes to the calling user and sorts by createdAt:asc', async () => {
+    const listDocuments = { findMany: jest.fn().mockResolvedValue([]) };
+    const resolvers = getResolvers({
+      documents: jest.fn((uid: string) => (uid === 'api::list.list' ? listDocuments : {})),
+    });
+
+    await resolvers.Query.myLists.resolve(null, {}, context);
+
+    expect(listDocuments.findMany).toHaveBeenCalledWith({
+      filters: { user: { id: { $eq: 1 } } },
+      populate: { list_items: { fields: ['documentId', 'completed'] } },
+      sort: 'createdAt:asc',
+    });
+  });
+
+  it('computes itemCount and completedCount from the populated list items', async () => {
+    const listDocuments = {
+      findMany: jest.fn().mockResolvedValue([
+        {
+          documentId: 'list-1',
+          list_items: [{ completed: true }, { completed: false }, { completed: true }],
+        },
+        { documentId: 'list-2', list_items: [] },
+      ]),
+    };
+    const resolvers = getResolvers({
+      documents: jest.fn((uid: string) => (uid === 'api::list.list' ? listDocuments : {})),
+    });
+
+    const result = await resolvers.Query.myLists.resolve(null, {}, context);
+
+    expect(result).toEqual([
+      expect.objectContaining({ documentId: 'list-1', itemCount: 3, completedCount: 2 }),
+      expect.objectContaining({ documentId: 'list-2', itemCount: 0, completedCount: 0 }),
+    ]);
+  });
+
+  it('defaults itemCount and completedCount to 0 when list_items is missing', async () => {
+    const listDocuments = {
+      findMany: jest.fn().mockResolvedValue([{ documentId: 'list-1' }]),
+    };
+    const resolvers = getResolvers({
+      documents: jest.fn((uid: string) => (uid === 'api::list.list' ? listDocuments : {})),
+    });
+
+    const result = await resolvers.Query.myLists.resolve(null, {}, context);
+
+    expect(result).toEqual([expect.objectContaining({ itemCount: 0, completedCount: 0 })]);
   });
 });
 
