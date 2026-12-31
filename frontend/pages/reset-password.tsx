@@ -84,7 +84,8 @@ function ForgotPasswordForm() {
 
   const handleSubmit = async () => {
     try {
-      await requestReset({ variables: { email: formData.email } });
+      const result = await requestReset({ variables: { email: formData.email } });
+      if (result?.error) return;
       setSent(true);
     } catch {}
   };
@@ -123,9 +124,10 @@ function SetNewPasswordForm({ code }: { code: string }) {
 
   const handleSubmit = async () => {
     try {
-      await resetPassword({
+      const result = await resetPassword({
         variables: { code, password, passwordConfirmation: confirm },
       });
+      if (result?.error) return;
       setSuccess(true);
     } catch {}
   };

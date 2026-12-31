@@ -190,6 +190,23 @@ describe('ForgotPassword — reset submission', () => {
     });
   });
 
+  it('keeps the form visible when the mutation resolves with an error', async () => {
+    mockUseMutation.mockReturnValue([
+      jest.fn().mockResolvedValue({ error: new Error('server error') }),
+      { loading: false, error: null },
+    ]);
+
+    render(<ResetPasswordPage />);
+
+    await userEvent.type(screen.getByLabelText('Email'), 'user@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Reset Password' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Reset Password' })).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('heading', { name: 'Check your inbox' })).not.toBeInTheDocument();
+  });
+
   it('keeps the form visible when the mutation throws', async () => {
     mockUseMutation.mockReturnValue([
       jest.fn().mockRejectedValue(new Error('network error')),
@@ -355,6 +372,24 @@ describe('SetNewPassword — submission', () => {
     render(<ResetPasswordPage />);
 
     expect(screen.getByText('Error: Incorrect code provided')).toBeInTheDocument();
+  });
+
+  it('keeps the form visible when the mutation resolves with an error', async () => {
+    mockUseMutation.mockReturnValue([
+      jest.fn().mockResolvedValue({ error: new Error('Incorrect code provided') }),
+      { loading: false, error: null },
+    ]);
+
+    render(<ResetPasswordPage />);
+
+    await userEvent.type(screen.getByLabelText('New password'), 'newpassword1');
+    await userEvent.type(screen.getByLabelText('Confirm new password'), 'newpassword1');
+    await userEvent.click(screen.getByRole('button', { name: 'Set new password' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Set new password' })).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('heading', { name: 'Password updated' })).not.toBeInTheDocument();
   });
 
   it('keeps the form visible when the mutation throws', async () => {
