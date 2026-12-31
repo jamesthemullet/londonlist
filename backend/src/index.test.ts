@@ -570,6 +570,7 @@ describe('GraphQL resolvers — ownership checks', () => {
       sourceList?: unknown;
       isPro?: boolean;
       existingLists?: unknown[];
+      sourceItems?: unknown[];
     }) {
       const listDocuments = {
         findOne: jest.fn().mockResolvedValue(options.sourceList ?? null),
@@ -578,7 +579,7 @@ describe('GraphQL resolvers — ownership checks', () => {
         update: jest.fn().mockResolvedValue({}),
       };
       const listItemDocuments = {
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: jest.fn().mockResolvedValue(options.sourceItems ?? []),
         create: jest.fn().mockResolvedValue({ documentId: 'new-item' }),
       };
       const userQuery = {
@@ -706,6 +707,133 @@ describe('GraphQL resolvers — ownership checks', () => {
           data: expect.objectContaining({ copyCount: 1 }),
         }),
       );
+    });
+
+    it('copies item fields onto the new list and resets completed to false', async () => {
+      const strapi = strapiFor({
+        sourceUser: { id: 2, username: 'bob' },
+        sourceList: { user: { id: 2 }, isPublic: true, name: 'Public List' },
+        sourceItems: [
+          {
+            documentId: 'item-1',
+            osm_id: 'node/123',
+            name: 'The British Museum',
+            lat: 51.5,
+            lng: -0.1,
+            category: 'museum',
+            area: 'bloomsbury',
+            completed: true,
+          },
+        ],
+      });
+      const resolvers = getResolvers(strapi);
+
+      const result = await resolvers.Mutation.copyPublicList.resolve(
+        null,
+        { sourceDocumentId: 'list-1', sourceUsername: 'bob' },
+        context,
+      );
+
+      const itemDocuments = strapi.documents('api::list-item.list-item') as {
+        create: jest.Mock;
+      };
+      expect(itemDocuments.create).toHaveBeenCalledTimes(1);
+      expect(itemDocuments.create).toHaveBeenCalledWith({
+        data: {
+          osm_id: 'node/123',
+          name: 'The British Museum',
+          lat: 51.5,
+          lng: -0.1,
+          category: 'museum',
+          area: 'bloomsbury',
+          completed: false,
+          user: 1,
+          list: 'new-list',
+        },
+      });
+      expect(result).toMatchObject({ itemCount: 1, completedCount: 0 });
+    });
+
+    it('defaults missing lat/lng/category/area to null when copying an item', async () => {
+      const strapi = strapiFor({
+        sourceUser: { id: 2, username: 'bob' },
+        sourceList: { user: { id: 2 }, isPublic: true, name: 'Public List' },
+        sourceItems: [{ documentId: 'item-1', osm_id: 'node/123', name: 'Mystery Spot' }],
+      });
+      const resolvers = getResolvers(strapi);
+
+      await resolvers.Mutation.copyPublicList.resolve(
+        null,
+        { sourceDocumentId: 'list-1', sourceUsername: 'bob' },
+        context,
+      );
+
+      const itemDocuments = strapi.documents('api::list-item.list-item') as {
+        create: jest.Mock;
+      };
+      expect(itemDocuments.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          lat: null,
+          lng: null,
+          category: null,
+          area: null,
+          completed: false,
+        }),
+      });
+    });
+
+    it('truncates copied items to FREE_ITEM_LIMIT for a non-pro caller', async () => {
+      const sourceItems = Array.from({ length: 25 }, (_, i) => ({
+        documentId: `item-${i}`,
+        osm_id: `node/${i}`,
+        name: `Place ${i}`,
+      }));
+      const strapi = strapiFor({
+        sourceUser: { id: 2, username: 'bob' },
+        sourceList: { user: { id: 2 }, isPublic: true, name: 'Public List' },
+        isPro: false,
+        sourceItems,
+      });
+      const resolvers = getResolvers(strapi);
+
+      const result = await resolvers.Mutation.copyPublicList.resolve(
+        null,
+        { sourceDocumentId: 'list-1', sourceUsername: 'bob' },
+        context,
+      );
+
+      const itemDocuments = strapi.documents('api::list-item.list-item') as {
+        create: jest.Mock;
+      };
+      expect(itemDocuments.create).toHaveBeenCalledTimes(20);
+      expect(result).toMatchObject({ itemCount: 20, completedCount: 0 });
+    });
+
+    it('copies every item for a pro caller, past the free item limit', async () => {
+      const sourceItems = Array.from({ length: 25 }, (_, i) => ({
+        documentId: `item-${i}`,
+        osm_id: `node/${i}`,
+        name: `Place ${i}`,
+      }));
+      const strapi = strapiFor({
+        sourceUser: { id: 2, username: 'bob' },
+        sourceList: { user: { id: 2 }, isPublic: true, name: 'Public List' },
+        isPro: true,
+        sourceItems,
+      });
+      const resolvers = getResolvers(strapi);
+
+      const result = await resolvers.Mutation.copyPublicList.resolve(
+        null,
+        { sourceDocumentId: 'list-1', sourceUsername: 'bob' },
+        context,
+      );
+
+      const itemDocuments = strapi.documents('api::list-item.list-item') as {
+        create: jest.Mock;
+      };
+      expect(itemDocuments.create).toHaveBeenCalledTimes(25);
+      expect(result).toMatchObject({ itemCount: 25, completedCount: 0 });
     });
   });
 });
