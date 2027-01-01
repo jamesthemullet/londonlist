@@ -507,3 +507,36 @@ describe('RegisterRoute — ?next= redirect', () => {
     });
   });
 });
+
+describe('RegisterRoute — email confirmation', () => {
+  it('shows a check-your-email message when no jwt is returned', async () => {
+    const registerFn = jest.fn().mockResolvedValue({
+      data: { register: { jwt: null, user: { id: '1', username: 'bob' } } },
+    });
+    mockUseMutation.mockReturnValue([registerFn, { loading: false, error: null }]);
+    render(<RegisterRoute />);
+    await fillForm('bob_smith', 'bob@example.com', 'password123');
+    fireEvent.click(screen.getByRole('button', { name: 'Sign Up' }));
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    expect(screen.getByText('bob@example.com')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to log in' })).toHaveAttribute('href', '/login');
+    expect(mockCookieSet).not.toHaveBeenCalled();
+    expect(mockSetUser).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('preserves a safe next path on the log in link', async () => {
+    mockUseRouter.mockReturnValue({ push: mockPush, replace: mockReplace, query: { next: '/pricing' } });
+    const registerFn = jest.fn().mockResolvedValue({
+      data: { register: { jwt: null, user: { id: '1', username: 'bob' } } },
+    });
+    mockUseMutation.mockReturnValue([registerFn, { loading: false, error: null }]);
+    render(<RegisterRoute />);
+    await fillForm('bob_smith', 'bob@example.com', 'password123');
+    fireEvent.click(screen.getByRole('button', { name: 'Sign Up' }));
+    expect(await screen.findByRole('link', { name: 'Go to log in' })).toHaveAttribute(
+      'href',
+      '/login?next=%2Fpricing',
+    );
+  });
+});
