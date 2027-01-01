@@ -246,3 +246,53 @@ test.describe('Auth flow — forgot password', () => {
     await expect(page).toHaveURL(/\/reset-password/);
   });
 });
+
+test.describe('Auth flow — set new password', () => {
+  test.beforeEach(async ({ context }) => {
+    await context.clearCookies();
+  });
+
+  test('visiting /reset-password?code=… sets a new password and shows the success screen', async ({
+    page,
+  }) => {
+    await page.route(GRAPHQL_URL, (route, request) =>
+      handleGraphql(route, request, {
+        ResetPassword: { resetPassword: { jwt: 'fake_jwt_token', user: MOCK_USER } },
+      }),
+    );
+
+    await page.goto('/reset-password?code=valid-code');
+    await page.getByLabel('New password', { exact: true }).fill('newpassword123');
+    await page.getByLabel('Confirm new password').fill('newpassword123');
+    await page.getByRole('button', { name: 'Set new password' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Password updated' })).toBeVisible({
+      timeout: 5000,
+    });
+    await expect(page.getByRole('link', { name: 'Log in with your new password' })).toBeVisible();
+  });
+
+  test('expired code shows an error', async ({ page }) => {
+    await page.route(GRAPHQL_URL, async (route, request) => {
+      const body = request.postDataJSON() as { operationName?: string } | null;
+      if (body?.operationName === 'ResetPassword') {
+        await route.fulfill({
+          contentType: 'application/json',
+          body: JSON.stringify({
+            errors: [{ message: 'Incorrect code provided', extensions: { code: 'VALIDATION_ERROR' } }],
+          }),
+        });
+      } else {
+        await route.continue();
+      }
+    });
+
+    await page.goto('/reset-password?code=expired-code');
+    await page.getByLabel('New password', { exact: true }).fill('newpassword123');
+    await page.getByLabel('Confirm new password').fill('newpassword123');
+    await page.getByRole('button', { name: 'Set new password' }).click();
+
+    await expect(page.getByRole('alert').getByText(/Error:/)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: 'Password updated' })).toHaveCount(0);
+  });
+});
