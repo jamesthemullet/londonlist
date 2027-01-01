@@ -293,7 +293,7 @@ function nextMilestoneMessage(total: number, done: number): string | null {
 
 function LoggedInHero({ isPro }: { isPro: boolean }) {
   const authHeader = useAuthHeader();
-  const { freeListLimit } = usePlanLimits();
+  const { freeListLimit, freeItemLimit } = usePlanLimits();
 
   const { data: listsData } = useQuery<MyListsData>(GET_MY_LISTS, {
     context: { headers: authHeader },
@@ -325,7 +325,13 @@ function LoggedInHero({ isPro }: { isPro: boolean }) {
           {!atRisk && milestoneMessage && <p className={styles.welcomeBannerText}>{milestoneMessage}</p>}
         </Link>
       )}
-      <PlaceSearch label="Start here — search for a place in London" />
+      <PlaceSearch
+        label="Start here — search for a place in London"
+        listId={firstListId}
+        itemCount={items.length}
+        isPro={isPro}
+        freeItemLimit={freeItemLimit}
+      />
       <p className={styles.loggedInActions}>
         <Link href="/my-list" className={styles.ctaSecondary}>View your list &rarr;</Link>
       </p>

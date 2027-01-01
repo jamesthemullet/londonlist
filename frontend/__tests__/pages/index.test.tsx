@@ -20,7 +20,9 @@ jest.mock('../../context/AppContext', () => ({
 
 jest.mock('../../components/search/place-search', () => ({
   __esModule: true,
-  default: () => <div data-testid="place-search" />,
+  default: ({ listId, itemCount }: { listId?: string; itemCount?: number }) => (
+    <div data-testid="place-search" data-list-id={listId} data-item-count={itemCount} />
+  ),
 }));
 
 jest.mock('next/head', () => ({
@@ -289,6 +291,17 @@ describe('Home page — logged-in hero', () => {
   it('shows the place search box for logged-in users', () => {
     render(<Home />);
     expect(screen.getByTestId('place-search')).toBeInTheDocument();
+  });
+
+  it('targets the first list when adding places from the search box', () => {
+    mockListQueries({
+      lists: [{ documentId: 'list-9' }],
+      items: [{ completed: false, visitedAt: null }],
+    });
+    render(<Home />);
+    const search = screen.getByTestId('place-search');
+    expect(search).toHaveAttribute('data-list-id', 'list-9');
+    expect(search).toHaveAttribute('data-item-count', '1');
   });
 
   it('shows "View your list" link', () => {
