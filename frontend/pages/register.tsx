@@ -26,7 +26,7 @@ const COPY_PUBLIC_LIST = gql`
 
 type RegisterMutationData = {
   register: {
-    jwt: string;
+    jwt: string | null;
     user: UserFields;
   };
 };
@@ -63,6 +63,7 @@ export default function RegisterRoute() {
   useRedirectIfAuthed(initialized, user, nextPath ?? '/my-list');
 
   const [formData, setFormData] = useState({ username: '', email: '', password: '' });
+  const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
   const [registerMutation, { loading, error }] = useMutation<
     RegisterMutationData,
     RegisterMutationVariables
@@ -81,7 +82,11 @@ export default function RegisterRoute() {
     const { data } = await registerMutation({
       variables: { username, email, password },
     });
-    if (data?.register.user) {
+    if (data?.register.user && !data.register.jwt) {
+      setConfirmationEmail(email);
+      return;
+    }
+    if (data?.register.user && data.register.jwt) {
       const jwt = data.register.jwt;
       Cookie.set('token', jwt, {
         secure: process.env.NODE_ENV === 'production',
@@ -112,6 +117,32 @@ export default function RegisterRoute() {
   };
 
   if (loading) return <Loader />;
+
+  if (confirmationEmail) {
+    return (
+      <>
+        <Head>
+          <title>Check your email — London List</title>
+          <meta name="robots" content="noindex" />
+        </Head>
+        <div className={styles.container}>
+          <div role="status">
+            <h1>Check your email</h1>
+            <p>
+              We&apos;ve sent a confirmation link to <strong>{confirmationEmail}</strong>. Open it to
+              confirm your account, then log in.
+            </p>
+            <p className={styles.hint}>
+              Can&apos;t find it? Check your spam folder.
+            </p>
+            <Link href={nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : '/login'}>
+              Go to log in
+            </Link>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
