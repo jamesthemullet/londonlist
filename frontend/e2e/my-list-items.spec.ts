@@ -246,4 +246,46 @@ test.describe('My list item management', () => {
     await expect(todoSection.getByText('Borough Market')).toBeVisible();
     await expect(todoSection.getByText('Tate Modern')).not.toBeVisible();
   });
+
+  test('saving a note on an item persists it', async ({ page }) => {
+    let savedNotes: string | null = null;
+
+    await page.route(GRAPHQL_URL, (route, request) =>
+      handleGraphql(route, request, {
+        __me: MOCK_USER,
+        GetMyLists: { myLists: [MOCK_LIST] },
+        GetMyList: { listItems: [{ ...MOCK_ITEM, notes: savedNotes }] },
+        UpdateItemNotes: {
+          updateListItem: { documentId: MOCK_ITEM.documentId, notes: savedNotes },
+        },
+      }),
+    );
+    await page.route(GRAPHQL_URL, async (route, request) => {
+      const body = request.postDataJSON() as {
+        operationName?: string;
+        variables?: { notes?: string | null };
+      } | null;
+      if (body?.operationName === 'UpdateItemNotes') {
+        savedNotes = body.variables?.notes ?? null;
+      }
+      await route.fallback();
+    });
+
+    await page.context().addCookies([
+      { name: 'token', value: 'fake_token', url: 'http://localhost:3000' },
+    ]);
+
+    await page.goto('/my-list');
+    await expect(page.getByText('Tate Modern')).toBeVisible({ timeout: 5000 });
+
+    await page.getByRole('button', { name: 'Add note for Tate Modern' }).click();
+    await page.getByLabel('Notes for Tate Modern').fill('Great views from the terrace');
+    await page.getByRole('button', { name: 'Save' }).click();
+
+    await expect(page.getByText('Great views from the terrace')).toBeVisible({ timeout: 5000 });
+
+    await page.reload();
+
+    await expect(page.getByText('Great views from the terrace')).toBeVisible({ timeout: 5000 });
+  });
 });
