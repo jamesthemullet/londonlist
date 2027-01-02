@@ -188,4 +188,62 @@ test.describe('My list item management', () => {
 
     await expect(page.getByLabel('Public list URL')).toBeVisible({ timeout: 5000 });
   });
+
+  test('marking an item as done moves it to the Done section and updates progress', async ({
+    page,
+  }) => {
+    let completed = false;
+    const secondItem = { ...MOCK_ITEM, documentId: 'item_2', name: 'Borough Market' };
+
+    await page.route(GRAPHQL_URL, (route, request) =>
+      handleGraphql(route, request, {
+        __me: MOCK_USER,
+        GetMyLists: { myLists: [{ ...MOCK_LIST, itemCount: 2 }] },
+        GetMyList: {
+          listItems: completed
+            ? [
+                { ...MOCK_ITEM, completed: true, visitedAt: '2026-12-01T00:00:00.000Z' },
+                secondItem,
+              ]
+            : [MOCK_ITEM, secondItem],
+        },
+        ToggleComplete: {
+          updateListItem: {
+            documentId: MOCK_ITEM.documentId,
+            completed: true,
+            visitedAt: '2026-12-01T00:00:00.000Z',
+          },
+        },
+      }),
+    );
+    await page.route(GRAPHQL_URL, async (route, request) => {
+      const body = request.postDataJSON() as { operationName?: string } | null;
+      if (body?.operationName === 'ToggleComplete') completed = true;
+      await route.fallback();
+    });
+
+    await page.context().addCookies([
+      { name: 'token', value: 'fake_token', url: 'http://localhost:3000' },
+    ]);
+
+    await page.goto('/my-list');
+    await expect(page.getByText('Tate Modern')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText('0 of 2 visited — 0%')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Done', level: 3 })).not.toBeVisible();
+
+    await page.getByRole('checkbox', { name: 'Mark Tate Modern as visited' }).click();
+
+    await expect(page.getByText('1 of 2 visited — 50%')).toBeVisible({ timeout: 5000 });
+    const doneSection = page
+      .getByRole('heading', { name: 'Done', level: 3 })
+      .locator('..')
+      .locator('..');
+    await expect(doneSection.getByText('Tate Modern')).toBeVisible();
+    const todoSection = page
+      .getByRole('heading', { name: 'To do', level: 3 })
+      .locator('..')
+      .locator('..');
+    await expect(todoSection.getByText('Borough Market')).toBeVisible();
+    await expect(todoSection.getByText('Tate Modern')).not.toBeVisible();
+  });
 });
