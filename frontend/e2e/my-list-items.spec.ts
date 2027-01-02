@@ -158,6 +158,56 @@ test.describe('My list item management', () => {
     await expect(page.getByText('Your list is empty.')).toBeVisible({ timeout: 5000 });
   });
 
+  test('marking an item as done moves it to the Done section and updates progress', async ({
+    page,
+  }) => {
+    let completed = false;
+
+    await page.route(GRAPHQL_URL, (route, request) =>
+      handleGraphql(route, request, {
+        __me: MOCK_USER,
+        GetMyLists: { myLists: [MOCK_LIST] },
+        GetMyList: {
+          listItems: [
+            {
+              ...MOCK_ITEM,
+              completed,
+              visitedAt: completed ? '2026-01-01T12:00:00.000Z' : null,
+            },
+          ],
+        },
+        ToggleComplete: {
+          updateListItem: {
+            documentId: MOCK_ITEM.documentId,
+            completed: true,
+            visitedAt: '2026-01-01T12:00:00.000Z',
+          },
+        },
+      }),
+    );
+    await page.route(GRAPHQL_URL, async (route, request) => {
+      const body = request.postDataJSON() as { operationName?: string } | null;
+      if (body?.operationName === 'ToggleComplete') completed = true;
+      await route.fallback();
+    });
+
+    await page.context().addCookies([
+      { name: 'token', value: 'fake_token', url: 'http://localhost:3000' },
+    ]);
+
+    await page.goto('/my-list');
+    await expect(page.getByRole('heading', { name: 'To do' })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText('0 of 1 visited — 0%')).toBeVisible();
+
+    await page.getByRole('checkbox', { name: 'Mark Tate Modern as visited' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Done' })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText('1 of 1 visited — 100%')).toBeVisible();
+    await expect(
+      page.getByRole('checkbox', { name: 'Mark Tate Modern as not visited' }),
+    ).toBeChecked();
+  });
+
   test('toggling a list to public reveals the shareable link', async ({ page }) => {
     let isPublic = false;
 
