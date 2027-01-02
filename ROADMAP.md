@@ -49,7 +49,7 @@ users won't be able to log in.
 
 - [ ] **(human: routines skip this)** In Resend, pick a verified domain to send from and create an
   API key. In Render, set `RESEND_API_KEY` and `EMAIL_FROM` on the backend.
-- [ ] Add a small local Strapi email provider that calls Resend's web API, set up in
+- [x] Add a small local Strapi email provider that calls Resend's web API, set up in
   `backend/config/env/production/plugins.js` from `RESEND_API_KEY` and `EMAIL_FROM`, with tests.
 - [ ] **(human: routines skip this)** Once that's deployed, send a test email from Strapi admin
   (Settings → Email Plugin → Configuration). Under Users & Permissions, set the sender address in
